@@ -1,0 +1,739 @@
+{
+  "schemaVersion": 3,
+  "timestamp": "2026-11-28T22:52:46.169Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26200",
+    "hostname": "DESKTOP-1FJHAGS"
+  },
+  "workspace": {
+    "name": "الدفعه",
+    "folder": "c:\\Users\\prizero\\الدفعه",
+    "projectFiles": []
+  },
+  "git": {
+    "available": false,
+    "error": "not a git repo"
+  },
+  "runtimes": {},
+  "runtimeStatus": {
+    "node": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "go": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "java": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "ruby": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "rustc": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "git": {
+      "status": "ok",
+      "message": "Executable not installed"
+    },
+    "dotnet": {
+      "status": "error",
+      "message": "Command failed: dotnet --version\nThe command could not be loaded, possibly because:\r\n  * You intended to execute a .NET application:\r\n      The application '--version' does not exist or is not a managed .dll or .exe.\r\n  * You intended to execute a .NET SDK command:\r\n      No .NET SDKs were found.\r\n\r\nDownload a .NET SDK:\r\nhttps://aka.ms/dotnet/download\r\n\r\nLearn about SDK resolution:\r\nhttps://aka.ms/dotnet/sdk-not-found\r\n"
+    },
+    "python3": {
+      "status": "error",
+      "message": "Command failed: python3 --version\nPython was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.\r\n"
+    },
+    "python": {
+      "status": "error",
+      "message": "Command failed: python --version\nPython was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.\r\n"
+    },
+    "yarn": {
+      "status": "error",
+      "message": "Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c yarn -v\n'yarn' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n"
+    },
+    "npm": {
+      "status": "error",
+      "message": "Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c npm -v\n'npm' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n"
+    },
+    "pnpm": {
+      "status": "error",
+      "message": "Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c pnpm -v\n'pnpm' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n"
+    }
+  },
+  "docker": {
+    "available": false,
+    "containers": [],
+    "error": "spawn docker ENOENT"
+  },
+  "ports": [
+    {
+      "port": 135,
+      "protocol": "tcp",
+      "pid": 1868
+    },
+    {
+      "port": 139,
+      "protocol": "tcp",
+      "pid": 4
+    },
+    {
+      "port": 445,
+      "protocol": "tcp",
+      "pid": 4
+    },
+    {
+      "port": 4709,
+      "protocol": "tcp",
+      "pid": 20088
+    },
+    {
+      "port": 5040,
+      "protocol": "tcp",
+      "pid": 8924
+    },
+    {
+      "port": 5357,
+      "protocol": "tcp",
+      "pid": 4
+    },
+    {
+      "port": 5500,
+      "protocol": "tcp",
+      "pid": 25876
+    },
+    {
+      "port": 7680,
+      "protocol": "tcp",
+      "pid": 8708
+    },
+    {
+      "port": 8884,
+      "protocol": "tcp",
+      "pid": 4
+    },
+    {
+      "port": 12025,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12110,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12119,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12143,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12423,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12465,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12563,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12993,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 12995,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 15292,
+      "protocol": "tcp",
+      "pid": 24536
+    },
+    {
+      "port": 15393,
+      "protocol": "tcp",
+      "pid": 24536
+    },
+    {
+      "port": 16494,
+      "protocol": "tcp",
+      "pid": 24536
+    },
+    {
+      "port": 27036,
+      "protocol": "tcp",
+      "pid": 19700
+    },
+    {
+      "port": 27275,
+      "protocol": "tcp",
+      "pid": 5692
+    },
+    {
+      "port": 38819,
+      "protocol": "tcp",
+      "pid": 25876
+    },
+    {
+      "port": 49664,
+      "protocol": "tcp",
+      "pid": 1556
+    },
+    {
+      "port": 49665,
+      "protocol": "tcp",
+      "pid": 1396
+    },
+    {
+      "port": 49666,
+      "protocol": "tcp",
+      "pid": 2588
+    },
+    {
+      "port": 49667,
+      "protocol": "tcp",
+      "pid": 4064
+    },
+    {
+      "port": 49672,
+      "protocol": "tcp",
+      "pid": 5996
+    },
+    {
+      "port": 54347,
+      "protocol": "tcp",
+      "pid": 19700
+    },
+    {
+      "port": 54348,
+      "protocol": "tcp",
+      "pid": 19700
+    },
+    {
+      "port": 56141,
+      "protocol": "tcp",
+      "pid": 14676
+    },
+    {
+      "port": 62236,
+      "protocol": "tcp",
+      "pid": 25876
+    },
+    {
+      "port": 63017,
+      "protocol": "tcp",
+      "pid": 20088
+    },
+    {
+      "port": 64314,
+      "protocol": "tcp",
+      "pid": 17660
+    },
+    {
+      "port": 64358,
+      "protocol": "tcp",
+      "pid": 1520
+    }
+  ],
+  "env": [
+    {
+      "key": "GITHUB_AUTH_URL",
+      "source": "process"
+    },
+    {
+      "key": "GITHUB_CALLBACK_URI_PORT",
+      "source": "process"
+    },
+    {
+      "key": "GITHUB_CLIENT_ID",
+      "source": "process"
+    },
+    {
+      "key": "GITHUB_SECRET_KEY",
+      "source": "process"
+    },
+    {
+      "key": "GITHUB_TOKEN_URL",
+      "source": "process"
+    }
+  ],
+  "scripts": [],
+  "lockfiles": [],
+  "extensions": [
+    {
+      "id": "9Tech.thailang",
+      "version": "0.1.1",
+      "builtin": false
+    },
+    {
+      "id": "acebunny00.gemini-cli-launcher",
+      "version": "0.1.0",
+      "builtin": false
+    },
+    {
+      "id": "alekseialeinikov.dev-env-diff",
+      "version": "0.4.3",
+      "builtin": false
+    },
+    {
+      "id": "AndrePimenta.claude-code-chat",
+      "version": "2.3.1",
+      "builtin": false
+    },
+    {
+      "id": "anteprimorac.html-end-tag-labels",
+      "version": "1.0.0",
+      "builtin": false
+    },
+    {
+      "id": "Anthropic.claude-code",
+      "version": "2.1.332",
+      "builtin": false
+    },
+    {
+      "id": "anvell.arrakis-theme",
+      "version": "1.6.0",
+      "builtin": false
+    },
+    {
+      "id": "arjittw.musicplayer",
+      "version": "1.0.7",
+      "builtin": false
+    },
+    {
+      "id": "arthur404dev.thanos-theme",
+      "version": "0.0.6",
+      "builtin": false
+    },
+    {
+      "id": "Askia.askia-qexml-generator-extension",
+      "version": "1.0.1",
+      "builtin": false
+    },
+    {
+      "id": "bianxianyang.htmlplay",
+      "version": "0.0.10",
+      "builtin": false
+    },
+    {
+      "id": "bowlerr.offline-markdown-preview",
+      "version": "0.5.4",
+      "builtin": false
+    },
+    {
+      "id": "codeflow-studio.claude-code-extension",
+      "version": "0.1.10",
+      "builtin": false
+    },
+    {
+      "id": "daoudaslam.universal-project-runner",
+      "version": "0.2.0",
+      "builtin": false
+    },
+    {
+      "id": "DavidAnson.vscode-markdownlint",
+      "version": "0.63.1",
+      "builtin": false
+    },
+    {
+      "id": "dawhite.mustache",
+      "version": "1.1.1",
+      "builtin": false
+    },
+    {
+      "id": "DSPiz.autovsg",
+      "version": "0.0.5",
+      "builtin": false
+    },
+    {
+      "id": "ecmel.vscode-html-css",
+      "version": "2.1.0",
+      "builtin": false
+    },
+    {
+      "id": "egenn.rtemis-dark",
+      "version": "0.1.3",
+      "builtin": false
+    },
+    {
+      "id": "egeozel.workspace-agent-session-manager",
+      "version": "0.30.12",
+      "builtin": false
+    },
+    {
+      "id": "Endormi.2077-theme",
+      "version": "1.5.3",
+      "builtin": false
+    },
+    {
+      "id": "fdciabdul.quran-playlist",
+      "version": "0.0.4",
+      "builtin": false
+    },
+    {
+      "id": "franneck94.c-cpp-runner",
+      "version": "9.5.0",
+      "builtin": false
+    },
+    {
+      "id": "george-alisson.html-preview-vscode",
+      "version": "0.2.5",
+      "builtin": false
+    },
+    {
+      "id": "georgewfraser.vscode-javac",
+      "version": "0.2.49",
+      "builtin": false
+    },
+    {
+      "id": "GitHub.copilot-chat",
+      "version": "0.75.0",
+      "builtin": false
+    },
+    {
+      "id": "GitHub.github-vscode-theme",
+      "version": "6.3.5",
+      "builtin": false
+    },
+    {
+      "id": "golang.go",
+      "version": "0.58.0",
+      "builtin": false
+    },
+    {
+      "id": "hdg.live-html-previewer",
+      "version": "0.4.0",
+      "builtin": false
+    },
+    {
+      "id": "higorLoren.darker-than-one-dark-pro",
+      "version": "0.5.0",
+      "builtin": false
+    },
+    {
+      "id": "HuangShao.console-manager",
+      "version": "0.0.7",
+      "builtin": false
+    },
+    {
+      "id": "jasonChina.jason-vue3",
+      "version": "0.0.3",
+      "builtin": false
+    },
+    {
+      "id": "JasonTest.elixir-ls",
+      "version": "0.2.26",
+      "builtin": false
+    },
+    {
+      "id": "JustinADang.jason-formatter",
+      "version": "0.1.0",
+      "builtin": false
+    },
+    {
+      "id": "LeoPizzoquero.jason-lint",
+      "version": "1.0.1",
+      "builtin": false
+    },
+    {
+      "id": "luohe.js-debug-for-luohe-react",
+      "version": "0.0.1",
+      "builtin": false
+    },
+    {
+      "id": "marceloxp.statusbartext",
+      "version": "0.0.5",
+      "builtin": false
+    },
+    {
+      "id": "mitaki28.vscode-clang",
+      "version": "0.2.4",
+      "builtin": false
+    },
+    {
+      "id": "mohd-akram.vscode-html-format",
+      "version": "0.1.6",
+      "builtin": false
+    },
+    {
+      "id": "ms-azuretools.vscode-azurefunctions",
+      "version": "1.23.0",
+      "builtin": false
+    },
+    {
+      "id": "ms-azuretools.vscode-azureresourcegroups",
+      "version": "0.13.3",
+      "builtin": false
+    },
+    {
+      "id": "ms-python.debugpy",
+      "version": "2026.6.0",
+      "builtin": false
+    },
+    {
+      "id": "ms-python.python",
+      "version": "2026.10.0",
+      "builtin": false
+    },
+    {
+      "id": "ms-python.vscode-pylance",
+      "version": "2026.4.1",
+      "builtin": false
+    },
+    {
+      "id": "ms-python.vscode-python-envs",
+      "version": "1.44.0",
+      "builtin": false
+    },
+    {
+      "id": "negokaz.live-server-preview",
+      "version": "0.1.4",
+      "builtin": false
+    },
+    {
+      "id": "nondanee.vsc-netease-music",
+      "version": "0.0.44",
+      "builtin": false
+    },
+    {
+      "id": "OthmaneElkhiari.quranic-reminder",
+      "version": "0.1.1",
+      "builtin": false
+    },
+    {
+      "id": "PKief.material-icon-theme",
+      "version": "5.40.0",
+      "builtin": false
+    },
+    {
+      "id": "QURI.vscode-squiggle",
+      "version": "0.10.0",
+      "builtin": false
+    },
+    {
+      "id": "qxlabai.text2code",
+      "version": "0.0.7",
+      "builtin": false
+    },
+    {
+      "id": "rangav.vscode-thunder-client",
+      "version": "3.2.7",
+      "builtin": false
+    },
+    {
+      "id": "redhat.java",
+      "version": "1.58.0",
+      "builtin": false
+    },
+    {
+      "id": "rifi2k.format-html-in-php",
+      "version": "1.7.0",
+      "builtin": false
+    },
+    {
+      "id": "ritwickdey.LiveServer",
+      "version": "5.7.10",
+      "builtin": false
+    },
+    {
+      "id": "samilink-est.thahen-code-vscode",
+      "version": "1.6.7",
+      "builtin": false
+    },
+    {
+      "id": "scala-lang.scala",
+      "version": "0.5.10",
+      "builtin": false
+    },
+    {
+      "id": "scalameta.metals",
+      "version": "1.72.0",
+      "builtin": false
+    },
+    {
+      "id": "sidthesloth.html5-boilerplate",
+      "version": "1.1.1",
+      "builtin": false
+    },
+    {
+      "id": "solnurkarim.html-to-css-autocompletion",
+      "version": "1.1.2",
+      "builtin": false
+    },
+    {
+      "id": "sourcegraph.cody-ai",
+      "version": "1.156.0",
+      "builtin": false
+    },
+    {
+      "id": "supSugam.react-native-text-watcher",
+      "version": "1.0.3",
+      "builtin": false
+    },
+    {
+      "id": "tal7aouy.theme",
+      "version": "3.1.0",
+      "builtin": false
+    },
+    {
+      "id": "tomoki1207.pdf",
+      "version": "1.2.2",
+      "builtin": false
+    },
+    {
+      "id": "trinm1709.dracula-theme-from-intellij",
+      "version": "0.3.0",
+      "builtin": false
+    },
+    {
+      "id": "TypeScriptTeam.jsts-chat-features",
+      "version": "0.0.7",
+      "builtin": false
+    },
+    {
+      "id": "uplume.serial-tool",
+      "version": "0.7.0",
+      "builtin": false
+    },
+    {
+      "id": "vadimcn.vscode-lldb",
+      "version": "1.12.3",
+      "builtin": false
+    },
+    {
+      "id": "vitalis.adaptive-coding-music",
+      "version": "0.0.1",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-gradle",
+      "version": "3.19.0",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-java-debug",
+      "version": "0.60.0",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-java-dependency",
+      "version": "0.27.7",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-java-pack",
+      "version": "0.31.2",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-java-test",
+      "version": "0.47.0",
+      "builtin": false
+    },
+    {
+      "id": "vscjava.vscode-maven",
+      "version": "0.46.0",
+      "builtin": false
+    },
+    {
+      "id": "xabikos.JavaScriptSnippets",
+      "version": "1.8.0",
+      "builtin": false
+    },
+    {
+      "id": "xiaomingplus.type-music",
+      "version": "0.0.3",
+      "builtin": false
+    },
+    {
+      "id": "XuangeAha.vsmarketplace-badges",
+      "version": "2027.1.0",
+      "builtin": false
+    },
+    {
+      "id": "yandeu.five-server",
+      "version": "0.5.1",
+      "builtin": false
+    },
+    {
+      "id": "Zignd.html-css-class-completion",
+      "version": "1.20.0",
+      "builtin": false
+    }
+  ],
+  "shellRc": [],
+  "path": [
+    "C:\\WINDOWS\\system32",
+    "C:\\WINDOWS",
+    "C:\\WINDOWS\\System32\\Wbem",
+    "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\",
+    "C:\\WINDOWS\\System32\\OpenSSH\\",
+    "C:\\Program Files\\dotnet\\",
+    "~\\.local\\bin",
+    "~\\AppData\\Local\\Microsoft\\WindowsApps",
+    "~\\AppData\\Local\\Programs\\Microsoft VS Code\\bin",
+    "~\\AppData\\Local\\GitHubDesktop\\bin"
+  ],
+  "collection": {
+    "docker": {
+      "status": "error",
+      "message": "spawn docker ENOENT"
+    },
+    "git": {
+      "status": "ok"
+    },
+    "lockfiles": {
+      "status": "ok"
+    },
+    "shellRc": {
+      "status": "ok"
+    },
+    "runtimes": {
+      "status": "ok"
+    },
+    "scripts": {
+      "status": "ok"
+    },
+    "env": {
+      "status": "ok"
+    },
+    "ports": {
+      "status": "ok"
+    },
+    "extensions": {
+      "status": "ok"
+    },
+    "path": {
+      "status": "ok"
+    }
+  },
+  "warnings": [
+    "docker collector failed: spawn docker ENOENT",
+    "No supported project files in c:\\Users\\prizero\\الدفعه; only machine-level data was captured.",
+    "dotnet version probe failed: Command failed: dotnet --version\nThe command could not be loaded, possibly because:\r\n  * You intended to execute a .NET application:\r\n      The application '--version' does not exist or is not a managed .dll or .exe.\r\n  * You intended to execute a .NET SDK command:\r\n      No .NET SDKs were found.\r\n\r\nDownload a .NET SDK:\r\nhttps://aka.ms/dotnet/download\r\n\r\nLearn about SDK resolution:\r\nhttps://aka.ms/dotnet/sdk-not-found\r\n",
+    "python3 version probe failed: Command failed: python3 --version\nPython was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.\r\n",
+    "python version probe failed: Command failed: python --version\nPython was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.\r\n",
+    "yarn version probe failed: Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c yarn -v\n'yarn' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n",
+    "npm version probe failed: Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c npm -v\n'npm' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n",
+    "pnpm version probe failed: Command failed: C:\\WINDOWS\\system32\\cmd.exe /d /s /c pnpm -v\n'pnpm' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n"
+  ]
+}
