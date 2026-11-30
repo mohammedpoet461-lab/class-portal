@@ -2,6 +2,247 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <!-- ===== بوابة الدفعة: Firebase + لوحة المطور (ملف واحد) ===== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot,
+  query, orderBy, limit, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const ADMIN_EMAIL = "mohammedpoet461@gmail.com";
+const app = initializeApp({
+  apiKey: "AIzaSyBWVBM28pkFE5lBrTnxIpCAGNj8DhwdwYA",
+  authDomain: "baccalaureate-class-2.firebaseapp.com",
+  projectId: "baccalaureate-class-2",
+  appId: "1:535224955678:web:705bdd0088cee059e2cf0f"
+});
+const db = getFirestore(app), auth = getAuth(app), S = window.appState;
+const $ = (id) => document.getElementById(id);
+const toast = (m) => showToast(m);
+const err = (e) => console.error(e);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clip = (s, n) => String(s || "").trim().slice(0, n);
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "";
+const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "الآن";
+const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ceil(n / 1024) + " KB";
+
+S.posts = []; S.resources = []; S.moderators = [];
+const baseAds = S.permanentAds.filter(a => a.locked);
+let banned = false, isAdmin = false, unsubs = [], unsubSelf = [];
+let resolveReady; const ready = new Promise(r => resolveReady = r);
+const uid = () => auth.currentUser?.uid;
+
+// ---------- تغليف الكتابة: حظر + حماية + معالجة الأخطاء ----------
+let lastSend = 0;
+const guard = (fn) => async (...a) => {
+  try {
+    await ready;
+    if (banned) return toast("تم حظرك من النشر في الموقع");
+    if (Date.now() - lastSend < 8000) return toast("انتظر ثوانٍ قبل الإرسال مرة أخرى");
+    lastSend = Date.now();
+    return await fn(...a);
+  } catch (e) { err(e); toast("تعذر الإرسال، تأكد من الاتصال وحاول مجدداً"); }
+};
+
+// ---------- الدخول المجهول + الحظر + تتبع الزوار ----------
+onAuthStateChanged(auth, (user) => {
+  unsubs.forEach(u => u()); unsubs = []; unsubSelf.forEach(u => u()); unsubSelf = [];
+  if (!user) { signInAnonymously(auth).catch(err); return; }
+  resolveReady();
+  isAdmin = !user.isAnonymous && user.email === ADMIN_EMAIL && user.emailVerified;
+  if (!user.isAnonymous && !isAdmin) { $("loginMsg").textContent = "هذا الحساب ليس حساب المطور"; signOut(auth); return; }
+  unsubSelf.push(onSnapshot(doc(db, "banned", user.uid), (s) => { banned = s.exists(); showBan(); }, err));
+  if (!isAdmin) trackVisitor();
+  setAdminUI();
+});
+function showBan() {
+  let o = $("banOverlay");
+  if (banned && !o) document.body.insertAdjacentHTML("beforeend",
+    '<div id="banOverlay" class="fixed inset-0 z-[60] bg-slate-950/95 text-white flex items-center justify-center p-6 text-center"><div><h2 class="text-2xl font-black mb-2">تم حظرك</h2><p class="text-sm text-slate-300">لا يمكنك النشر في بوابة الدفعة. تواصل مع المطور إن كان هذا بالخطأ.</p></div></div>');
+  if (!banned && o) o.remove();
+}
+function trackVisitor() {
+  const send = (first) => setDoc(doc(db, "visitors", uid()), {
+    name: clip(S.currentStudentName, 40) || "زائر", device: detectDeviceType(),
+    lastSeen: serverTimestamp(), ...(first ? { visits: increment(1) } : {})
+  }, { merge: true }).catch(err);
+  send(true);
+  clearInterval(window._hb); window._hb = setInterval(() => send(false), 90000);
+}
+const origCheckIn = window.handleStudentCheckIn;
+window.handleStudentCheckIn = (e) => { origCheckIn(e); if (uid() && !isAdmin) trackVisitor(); };
+
+// ---------- المنتدى ----------
+onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
+  S.posts = snap.docs.map(d => { const p = d.data(); return {
+    id: d.id, author: esc(p.author), subject: esc(p.subject), tag: esc(p.tag), title: esc(p.title),
+    content: esc(p.content), likes: p.likes || 0, time: when(p.createdAt),
+    replies: (p.replies || []).map(r => ({ id: r.id, author: esc(r.author), text: esc(r.text), isBest: !!r.isBest })), _raw: p }; });
+  renderForumPosts();
+}, err);
+window.handleNewForumPost = guard(async (e) => {
+  e.preventDefault();
+  await addDoc(collection(db, "posts"), { uid: uid(), author: clip($("postAuthor").value, 40), subject: $("postSubject").value,
+    tag: $("postTag").value, title: clip($("postTitle").value, 120), content: clip($("postContent").value, 2000),
+    likes: 0, replies: [], createdAt: serverTimestamp() });
+  e.target.reset(); closeNewPostModal(); switchTab("forum"); toast("تم نشر موضوعك للجميع!");
+});
+window.likeForumPost = guard(async (id) => {
+  const liked = JSON.parse(localStorage.getItem("liked") || "[]");
+  if (liked.includes(id)) return toast("أعجبك هذا الموضوع بالفعل");
+  localStorage.setItem("liked", JSON.stringify([...liked, id]));
+  await updateDoc(doc(db, "posts", id), { likes: increment(1) });
+});
+window.addForumReply = guard(async (e, id) => {
+  e.preventDefault();
+  const f = e.target, post = S.posts.find(p => p.id === id), text = clip(f.querySelector(".reply-text").value, 800);
+  if (!post || !text) return;
+  await updateDoc(doc(db, "posts", id), { replies: [...(post._raw.replies || []), {
+    id: "r" + Date.now(), uid: uid(), author: clip(f.querySelector(".reply-author").value, 40) || "طالب بالدفعة", text, isBest: false }] });
+});
+window.toggleBestAnswer = guard(async (postId, replyId) => {
+  const post = S.posts.find(p => p.id === postId); if (!post) return;
+  await updateDoc(doc(db, "posts", postId), { replies: (post._raw.replies || []).map(r => r.id === replyId ? { ...r, isBest: !r.isBest } : r) });
+});
+
+// ---------- المشاركات ----------
+onSnapshot(query(collection(db, "resources"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
+  S.resources = snap.docs.map(d => { const r = d.data();
+    return { id: d.id, student: esc(r.student), subject: esc(r.subject), title: esc(r.title), notes: esc(r.notes) }; });
+  window.renderSharedResources();
+}, err);
+const sendRes = async (s, sub, t, n) => addDoc(collection(db, "resources"), { uid: uid(), student: clip(s, 40),
+  subject: sub, title: clip(t, 120), notes: clip(n, 1000), createdAt: serverTimestamp() });
+window.handleResourceSubmit = guard(async (e) => { e.preventDefault();
+  await sendRes($("resStudentName").value, $("resSubject").value, $("resTitle").value, $("resNotes").value);
+  e.target.reset(); toast("تم نشر مشاركتك للجميع!"); });
+window.handleQuickModalResource = guard(async (e) => { e.preventDefault();
+  await sendRes($("modalResStudent").value, $("modalResSubject").value, $("modalResTitle").value, $("modalResNotes").value);
+  e.target.reset(); closePortalModal("quickShareModal"); switchTab("contact"); toast("تم نشر مشاركتك!"); });
+
+// ---------- الاقتراحات (للمطور فقط) ----------
+const sendSug = async (name, type, msg) => addDoc(collection(db, "suggestions"), { uid: uid(),
+  name: clip(name, 40) || "مجهول الهوية", type, message: clip(msg, 1000), createdAt: serverTimestamp() });
+window.handleSuggestionSubmit = guard(async (e) => { e.preventDefault();
+  await sendSug($("anonCheck").checked ? "" : $("sugName").value, $("sugType").value, $("sugMessage").value);
+  e.target.reset(); $("sugNameWrapper").classList.remove("hidden"); toast("وصلت رسالتك، شكراً لك!"); });
+window.handleQuickModalSuggestion = guard(async (e) => { e.preventDefault();
+  await sendSug($("modalSugName").value, "رسالة سريعة", $("modalSugMsg").value);
+  e.target.reset(); closePortalModal("quickSuggestionModal"); toast("وصلت رسالتك، شكراً لك!"); });
+
+// ---------- الإعلانات الدائمة ----------
+onSnapshot(query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(20)), (snap) => {
+  S.permanentAds = [...baseAds, ...snap.docs.map(d => { const a = d.data();
+    return { id: d.id, title: esc(a.title), desc: esc(a.desc), link: safeUrl(a.link), btnText: esc(a.btnText), color: a.color, locked: false }; })];
+  renderPermanentAds();
+}, err);
+window.handleCreatePermanentAd = async (e) => { e.preventDefault();
+  try { await addDoc(collection(db, "ads"), { title: clip($("newAdTitle").value, 120), desc: clip($("newAdDesc").value, 300),
+    link: $("newAdLink").value.trim(), btnText: clip($("newAdBtnText").value, 40) || "فتح الرابط", color: $("newAdColor").value, createdAt: serverTimestamp() });
+    e.target.reset(); toast("تم نشر الإعلان للجميع"); } catch (x) { err(x); toast("تعذر النشر"); } };
+window.deletePermanentAd = async (id) => { await deleteDoc(doc(db, "ads", id)).catch(err); toast("تم حذف الإعلان"); };
+
+// ---------- ملفات الدفعة (روابط أو ملفات صغيرة حتى 600KB) ----------
+$("permanentAdsContainer").insertAdjacentHTML("afterend",
+  '<div id="filesCard" class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm hidden"><h3 class="text-lg font-extrabold mb-4">ملفات وروابط الدفعة</h3><div id="filesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>');
+let filesData = [];
+onSnapshot(query(collection(db, "files"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
+  filesData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("filesCard").classList.toggle("hidden", !filesData.length);
+  $("filesList").innerHTML = filesData.map(f => `<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-sm">
+    <div class="min-w-0"><b class="block break-words">${esc(f.title)}</b><span class="text-xs text-slate-400">${f.kind === "file" ? kb(f.size) : "رابط"}</span></div>
+    ${f.kind === "link" ? `<a href="${safeUrl(f.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold text-xs shrink-0">فتح</a>`
+      : `<button data-dl="${esc(f.id)}" class="text-blue-600 font-bold text-xs shrink-0">تحميل</button>`}</div>`).join("");
+  renderAdminFiles();
+}, err);
+$("filesCard").addEventListener("click", async (e) => {
+  const id = e.target.dataset.dl; if (!id) return;
+  const f = filesData.find(x => x.id === id), s = await getDoc(doc(db, "filedata", id)).catch(err);
+  if (!f || !s?.exists()) return toast("تعذر تحميل الملف");
+  const a = document.createElement("a"); a.href = s.data().data; a.download = f.name || f.title; a.click();
+});
+
+// ---------- لوحة المطور (دخول بجوجل) ----------
+$("devLockScreen").innerHTML = `<p class="text-sm font-bold text-slate-600 dark:text-slate-300">سجّل الدخول بحساب المطور للمتابعة</p>
+  <button id="googleLoginBtn" class="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-extrabold text-sm">تسجيل الدخول بجوجل</button>
+  <p id="loginMsg" class="text-xs text-rose-600 font-bold"></p>`;
+$("googleLoginBtn").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => toast("تعذر تسجيل الدخول"));
+window.unlockDevPanel = () => {};
+["mods", "visitors"].forEach(t => $("devTabBtn-" + t)?.classList.add("hidden"));
+const panel = $("devPanelContent");
+panel.insertAdjacentHTML("beforeend", `<div class="space-y-5 border-t border-slate-200 dark:border-slate-800 pt-4">
+  <div class="flex items-center justify-between"><h4 class="font-extrabold text-sm">أدوات الإدارة</h4>
+    <button data-act="logout" class="text-xs text-rose-600 font-bold">تسجيل الخروج</button></div>
+  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المستخدمون (<span id="admUsersCount">0</span>) — الأخضر متصل الآن</h5><div id="admUsers" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
+  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المواضيع والردود</h5><div id="admPosts" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
+  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المشاركات</h5><div id="admRes" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
+  <div><h5 class="text-xs font-bold text-slate-500 mb-1">الاقتراحات الواردة</h5><div id="admSug" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
+  <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+    <h5 class="text-xs font-bold">إضافة ملف أو رابط للموقع</h5>
+    <input id="fileTitle" placeholder="عنوان الملف" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
+    <input id="fileUrl" type="url" placeholder="رابط خارجي (Google Drive مثلاً) — أو اختر ملفاً صغيراً بالأسفل" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
+    <input id="fileInput" type="file" class="w-full text-xs"><p class="text-[11px] text-slate-400">الملفات المرفوعة حتى 600KB. للأكبر استخدم رابط Drive.</p>
+    <button data-act="addfile" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إضافة</button>
+    <div id="admFiles" class="space-y-2"></div></div></div>`);
+const row = (h, b) => `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2 text-xs"><div class="min-w-0 break-words">${h}</div><div class="flex gap-2 shrink-0">${b}</div></div>`;
+const btn = (act, label, a = {}) => `<button data-act="${act}" ${Object.entries(a).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")} class="text-rose-600 font-bold">${label}</button>`;
+let users = [], bans = new Set();
+function renderUsers() {
+  $("admUsersCount").textContent = users.length;
+  $("admUsers").innerHTML = users.map(u => { const on = u.lastSeen?.toMillis && Date.now() - u.lastSeen.toMillis() < 150000, b = bans.has(u.id);
+    return row(`<span class="inline-block w-2 h-2 rounded-full ${on ? "bg-emerald-500" : "bg-slate-300"} ml-1"></span><b>${esc(u.name)}</b> — ${esc(u.device)} — زيارات: ${u.visits || 1}<br><span class="text-slate-400">${when(u.lastSeen)}</span>${b ? ' <b class="text-rose-600">(محظور)</b>' : ""}`,
+      b ? btn("unban", "فك الحظر", { id: u.id }) : btn("ban", "حظر", { id: u.id, name: u.name })); }).join("") || "لا يوجد";
+}
+function renderAdminFiles() {
+  if ($("admFiles")) $("admFiles").innerHTML = filesData.map(f => row(esc(f.title), btn("del", "حذف", { col: "files", id: f.id }))).join("");
+}
+function setAdminUI() {
+  $("devLockScreen").classList.toggle("hidden", isAdmin); panel.classList.toggle("hidden", !isAdmin);
+  const bd = $("activeAdminBadge");
+  if (!isAdmin) { bd.classList.add("hidden"); return; }
+  bd.textContent = "المطور"; bd.classList.remove("hidden"); switchDevSubTab("ads"); renderPermanentAds(); renderAdminFiles();
+  unsubs.push(onSnapshot(query(collection(db, "visitors"), orderBy("lastSeen", "desc"), limit(200)), (s) => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); }, err));
+  unsubs.push(onSnapshot(collection(db, "banned"), (s) => { bans = new Set(s.docs.map(d => d.id)); renderUsers(); }, err));
+  unsubs.push(onSnapshot(collection(db, "posts"), (s) => { $("admPosts").innerHTML = s.docs.map(d => { const p = d.data();
+    const reps = (p.replies || []).map(r => `<div class="mt-1 pr-3 border-r-2 border-slate-300 flex justify-between gap-2"><span>${esc(r.author)}: ${esc(r.text)}</span><span class="shrink-0 flex gap-2">${btn("delreply", "حذف", { id: d.id, rid: r.id })}${r.uid ? btn("ban", "حظر", { id: r.uid, name: r.author }) : ""}</span></div>`).join("");
+    return row(`<b>${esc(p.title)}</b> — ${esc(p.author)}${reps}`, btn("del", "حذف", { col: "posts", id: d.id }) + (p.uid ? btn("ban", "حظر", { id: p.uid, name: p.author }) : "")); }).join("") || "لا يوجد"; }, err));
+  unsubs.push(onSnapshot(collection(db, "resources"), (s) => { $("admRes").innerHTML = s.docs.map(d => { const r = d.data();
+    return row(`<b>${esc(r.title)}</b> — ${esc(r.student)}`, btn("del", "حذف", { col: "resources", id: d.id }) + (r.uid ? btn("ban", "حظر", { id: r.uid, name: r.student }) : "")); }).join("") || "لا يوجد"; }, err));
+  unsubs.push(onSnapshot(query(collection(db, "suggestions"), orderBy("createdAt", "desc"), limit(50)), (s) => { $("admSug").innerHTML = s.docs.map(d => { const m = d.data();
+    return row(`<b>${esc(m.name)}</b> (${esc(m.type)}): ${esc(m.message)}`, btn("del", "حذف", { col: "suggestions", id: d.id }) + (m.uid ? btn("ban", "حظر", { id: m.uid, name: m.name }) : "")); }).join("") || "لا توجد رسائل"; }, err));
+}
+panel.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || !isAdmin) return; const d = b.dataset;
+  try {
+    if (d.act === "logout") return signOut(auth);
+    if (d.act === "del" && confirm("تأكيد الحذف؟")) { await deleteDoc(doc(db, d.col, d.id)); if (d.col === "files") await deleteDoc(doc(db, "filedata", d.id)).catch(() => {}); toast("تم الحذف"); }
+    if (d.act === "delreply" && confirm("حذف الرد؟")) { const p = S.posts.find(x => x.id === d.id);
+      await updateDoc(doc(db, "posts", d.id), { replies: (p._raw.replies || []).filter(r => r.id !== d.rid) }); toast("تم حذف الرد"); }
+    if (d.act === "ban" && confirm("حظر " + d.name + " من النشر؟")) { await setDoc(doc(db, "banned", d.id), { name: d.name || "", createdAt: serverTimestamp() }); toast("تم الحظر"); }
+    if (d.act === "unban") { await deleteDoc(doc(db, "banned", d.id)); toast("تم فك الحظر"); }
+    if (d.act === "addfile") {
+      const title = clip($("fileTitle").value, 120), url = $("fileUrl").value.trim(), file = $("fileInput").files[0];
+      if (!title || (!url && !file)) return toast("اكتب عنواناً وأضف رابطاً أو ملفاً");
+      if (file) {
+        if (file.size > 600 * 1024) return toast("الملف أكبر من 600KB، استخدم رابط Drive");
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+        const ref = await addDoc(collection(db, "files"), { kind: "file", title, name: file.name, size: file.size, createdAt: serverTimestamp() });
+        await setDoc(doc(db, "filedata", ref.id), { data });
+      } else await addDoc(collection(db, "files"), { kind: "link", title, url, createdAt: serverTimestamp() });
+      $("fileTitle").value = ""; $("fileUrl").value = ""; $("fileInput").value = ""; toast("تمت الإضافة");
+    }
+  } catch (x) { err(x); toast("تعذر تنفيذ العملية"); }
+});
+
+// زر دخول المطور في الفوتر
+document.querySelector("footer .flex-wrap")?.insertAdjacentHTML("beforeend",
+  '<button onclick="openPortalModal(\'secretDevModal\')" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span>دخول المطور</span></button>');
+if (window.lucide) lucide.createIcons();
+</script>
+
+</body>
+</html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>بوابة الدفعة التعليمية - تانية بكالوريا 2027</title>
     
