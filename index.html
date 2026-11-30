@@ -34,6 +34,7 @@
             box-sizing: border-box;
             font-family: 'Cairo', system-ui, -apple-system, sans-serif;
         }
+        
         body {
             margin: 0;
             background-color: #f8fafc;
@@ -1797,5 +1798,175 @@
             if (window.lucide) lucide.createIcons();
         });
     </script>
+    <!-- ======================================================================
+  الصق هذا الكود كاملاً في موقعك قبل وسم </body> مباشرة (بعد السكربت الحالي)
+  ثم استبدل قيم firebaseConfig ببيانات مشروعك
+====================================================================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit,
+  updateDoc, doc, increment, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// 1) ضع إعدادات مشروعك هنا (Project settings > Your apps > Web app)
+const firebaseConfig = {
+  apiKey: "AIzaSyBWVBM28pkFE5lBrTnxIpCAGNj8DhwdwYA",
+  authDomain: "baccalaureate-class-2.firebaseapp.com",
+  projectId: "baccalaureate-class-2",
+  appId: "1:535224955678:web:705bdd0088cee059e2cf0f"
+};
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const S = window.appState;
+S.posts = [];
+S.resources = [];
+
+// حماية من حقن الأكواد (XSS): كل نص قادم من المستخدمين يُعقَّم قبل العرض
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// منع الإزعاج: رسالة كل 10 ثوانٍ كحد أدنى لكل متصفح
+function tooFast() {
+  const last = Number(localStorage.getItem("lastSend") || 0);
+  if (Date.now() - last < 10000) { showToast("انتظر ثوانٍ قبل الإرسال مرة أخرى"); return true; }
+  localStorage.setItem("lastSend", Date.now());
+  return false;
+}
+const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "الآن";
+const clip = (s, n) => String(s || "").trim().slice(0, n);
+
+// ---------- المنتدى: مزامنة مباشرة ----------
+onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
+  S.posts = snap.docs.map(d => {
+    const p = d.data();
+    return {
+      id: d.id, author: esc(p.author), subject: esc(p.subject), tag: esc(p.tag),
+      title: esc(p.title), content: esc(p.content), likes: p.likes || 0, time: when(p.createdAt),
+      replies: (p.replies || []).map(r => ({ id: r.id, author: esc(r.author), text: esc(r.text), isBest: !!r.isBest })),
+      _raw: p
+    };
+  });
+  renderForumPosts();
+});
+
+window.handleNewForumPost = async (e) => {
+  e.preventDefault();
+  if (tooFast()) return;
+  await addDoc(collection(db, "posts"), {
+    author: clip(postAuthor.value, 40), subject: postSubject.value, tag: postTag.value,
+    title: clip(postTitle.value, 120), content: clip(postContent.value, 2000),
+    likes: 0, replies: [], createdAt: serverTimestamp()
+  });
+  e.target.reset(); closeNewPostModal(); switchTab("forum");
+  showToast("تم نشر موضوعك للجميع!");
+};
+
+window.likeForumPost = async (id) => {
+  const liked = JSON.parse(localStorage.getItem("liked") || "[]");
+  if (liked.includes(id)) return showToast("أعجبك هذا الموضوع بالفعل");
+  localStorage.setItem("liked", JSON.stringify([...liked, id]));
+  await updateDoc(doc(db, "posts", id), { likes: increment(1) });
+};
+
+window.addForumReply = async (e, id) => {
+  e.preventDefault();
+  if (tooFast()) return;
+  const f = e.target, post = S.posts.find(p => p.id === id);
+  const text = clip(f.querySelector(".reply-text").value, 800);
+  if (!post || !text) return;
+  const replies = [...(post._raw.replies || []), {
+    id: "r" + Date.now(), author: clip(f.querySelector(".reply-author").value, 40) || "طالب بالدفعة",
+    text, isBest: false
+  }];
+  await updateDoc(doc(db, "posts", id), { replies });
+};
+
+window.toggleBestAnswer = async (postId, replyId) => {
+  const post = S.posts.find(p => p.id === postId);
+  if (!post) return;
+  const replies = (post._raw.replies || []).map(r => r.id === replyId ? { ...r, isBest: !r.isBest } : r);
+  await updateDoc(doc(db, "posts", postId), { replies });
+};
+
+// ---------- المشاركات والروابط ----------
+onSnapshot(query(collection(db, "resources"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
+  S.resources = snap.docs.map(d => {
+    const r = d.data();
+    return { id: d.id, student: esc(r.student), subject: esc(r.subject), title: esc(r.title), notes: esc(r.notes) };
+  });
+  window.renderSharedResources();
+});
+
+async function sendResource(student, subject, title, notes) {
+  if (tooFast()) return false;
+  await addDoc(collection(db, "resources"), {
+    student: clip(student, 40), subject, title: clip(title, 120), notes: clip(notes, 1000),
+    createdAt: serverTimestamp()
+  });
+  return true;
+}
+window.handleResourceSubmit = async (e) => {
+  e.preventDefault();
+  if (await sendResource(resStudentName.value, resSubject.value, resTitle.value, resNotes.value)) {
+    e.target.reset(); showToast("تم نشر مشاركتك للجميع!");
+  }
+};
+window.handleQuickModalResource = async (e) => {
+  e.preventDefault();
+  if (await sendResource(modalResStudent.value, modalResSubject.value, modalResTitle.value, modalResNotes.value)) {
+    e.target.reset(); closePortalModal("quickShareModal"); switchTab("contact"); showToast("تم نشر مشاركتك!");
+  }
+};
+
+// ---------- الاقتراحات (تصل للمشرف فقط، لا يقرؤها الزوار) ----------
+async function sendSuggestion(name, type, message) {
+  if (tooFast()) return false;
+  await addDoc(collection(db, "suggestions"), {
+    name: clip(name, 40) || "مجهول الهوية", type, message: clip(message, 1000), createdAt: serverTimestamp()
+  });
+  return true;
+}
+window.handleSuggestionSubmit = async (e) => {
+  e.preventDefault();
+  const anon = anonCheck.checked;
+  if (await sendSuggestion(anon ? "" : sugName.value, sugType.value, sugMessage.value)) {
+    e.target.reset(); sugNameWrapper.classList.remove("hidden"); showToast("وصلت رسالتك، شكراً لك!");
+  }
+};
+window.handleQuickModalSuggestion = async (e) => {
+  e.preventDefault();
+  if (await sendSuggestion(modalSugName.value, "رسالة سريعة", modalSugMsg.value)) {
+    e.target.reset(); closePortalModal("quickSuggestionModal"); showToast("وصلت رسالتك، شكراً لك!");
+  }
+};
+</script>
+
+<!--
+================ قواعد Firestore (Firestore Database > Rules) ================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.title.size() <= 120
+                    && request.resource.data.content.size() <= 2000;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','replies']);
+    }
+    match /resources/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.title.size() <= 120
+                    && request.resource.data.notes.size() <= 1000;
+    }
+    match /suggestions/{id} {
+      allow create: if request.resource.data.message.size() <= 1000;
+      allow read: if false;   // تقرأها أنت فقط من لوحة Firebase
+    }
+  }
+}
+
+    </script>
+
+
 </body>
 </html>
