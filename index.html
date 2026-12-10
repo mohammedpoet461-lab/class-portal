@@ -2,327 +2,44 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <!-- ===== بوابة الدفعة: Firebase + لوحة المطور (ملف واحد) ===== -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot,
-  query, orderBy, limit, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const ADMIN_EMAIL = "mohammedpoet461@gmail.com";
-const app = initializeApp({
-  apiKey: "AIzaSyBWVBM28pkFE5lBrTnxIpCAGNj8DhwdwYA",
-  authDomain: "baccalaureate-class-2.firebaseapp.com",
-  projectId: "baccalaureate-class-2",
-  appId: "1:535224955678:web:705bdd0088cee059e2cf0f"
-});
-const db = getFirestore(app), auth = getAuth(app), S = window.appState;
-const $ = (id) => document.getElementById(id);
-const toast = (m) => showToast(m);
-const err = (e) => console.error(e);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const clip = (s, n) => String(s || "").trim().slice(0, n);
-const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "";
-const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "الآن";
-const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ceil(n / 1024) + " KB";
-
-S.posts = []; S.resources = []; S.moderators = [];
-const baseAds = S.permanentAds.filter(a => a.locked);
-let banned = false, isAdmin = false, unsubs = [], unsubSelf = [];
-let resolveReady; const ready = new Promise(r => resolveReady = r);
-const uid = () => auth.currentUser?.uid;
-
-// ---------- تغليف الكتابة: حظر + حماية + معالجة الأخطاء ----------
-let lastSend = 0;
-const guard = (fn) => async (...a) => {
-  try {
-    await ready;
-    if (banned) return toast("تم حظرك من النشر في الموقع");
-    if (Date.now() - lastSend < 8000) return toast("انتظر ثوانٍ قبل الإرسال مرة أخرى");
-    lastSend = Date.now();
-    return await fn(...a);
-  } catch (e) { err(e); toast("تعذر الإرسال، تأكد من الاتصال وحاول مجدداً"); }
-};
-
-// ---------- الدخول المجهول + الحظر + تتبع الزوار ----------
-onAuthStateChanged(auth, (user) => {
-  unsubs.forEach(u => u()); unsubs = []; unsubSelf.forEach(u => u()); unsubSelf = [];
-  if (!user) { signInAnonymously(auth).catch(err); return; }
-  resolveReady();
-  isAdmin = !user.isAnonymous && user.email === ADMIN_EMAIL && user.emailVerified;
-  if (!user.isAnonymous && !isAdmin) { $("loginMsg").textContent = "هذا الحساب ليس حساب المطور"; signOut(auth); return; }
-  unsubSelf.push(onSnapshot(doc(db, "banned", user.uid), (s) => { banned = s.exists(); showBan(); }, err));
-  if (!isAdmin) trackVisitor();
-  setAdminUI();
-});
-function showBan() {
-  let o = $("banOverlay");
-  if (banned && !o) document.body.insertAdjacentHTML("beforeend",
-    '<div id="banOverlay" class="fixed inset-0 z-[60] bg-slate-950/95 text-white flex items-center justify-center p-6 text-center"><div><h2 class="text-2xl font-black mb-2">تم حظرك</h2><p class="text-sm text-slate-300">لا يمكنك النشر في بوابة الدفعة. تواصل مع المطور إن كان هذا بالخطأ.</p></div></div>');
-  if (!banned && o) o.remove();
-}
-function trackVisitor() {
-  const send = (first) => setDoc(doc(db, "visitors", uid()), {
-    name: clip(S.currentStudentName, 40) || "زائر", device: detectDeviceType(),
-    lastSeen: serverTimestamp(), ...(first ? { visits: increment(1) } : {})
-  }, { merge: true }).catch(err);
-  send(true);
-  clearInterval(window._hb); window._hb = setInterval(() => send(false), 90000);
-}
-const origCheckIn = window.handleStudentCheckIn;
-window.handleStudentCheckIn = (e) => { origCheckIn(e); if (uid() && !isAdmin) trackVisitor(); };
-
-// ---------- المنتدى ----------
-onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
-  S.posts = snap.docs.map(d => { const p = d.data(); return {
-    id: d.id, author: esc(p.author), subject: esc(p.subject), tag: esc(p.tag), title: esc(p.title),
-    content: esc(p.content), likes: p.likes || 0, time: when(p.createdAt),
-    replies: (p.replies || []).map(r => ({ id: r.id, author: esc(r.author), text: esc(r.text), isBest: !!r.isBest })), _raw: p }; });
-  renderForumPosts();
-}, err);
-window.handleNewForumPost = guard(async (e) => {
-  e.preventDefault();
-  await addDoc(collection(db, "posts"), { uid: uid(), author: clip($("postAuthor").value, 40), subject: $("postSubject").value,
-    tag: $("postTag").value, title: clip($("postTitle").value, 120), content: clip($("postContent").value, 2000),
-    likes: 0, replies: [], createdAt: serverTimestamp() });
-  e.target.reset(); closeNewPostModal(); switchTab("forum"); toast("تم نشر موضوعك للجميع!");
-});
-window.likeForumPost = guard(async (id) => {
-  const liked = JSON.parse(localStorage.getItem("liked") || "[]");
-  if (liked.includes(id)) return toast("أعجبك هذا الموضوع بالفعل");
-  localStorage.setItem("liked", JSON.stringify([...liked, id]));
-  await updateDoc(doc(db, "posts", id), { likes: increment(1) });
-});
-window.addForumReply = guard(async (e, id) => {
-  e.preventDefault();
-  const f = e.target, post = S.posts.find(p => p.id === id), text = clip(f.querySelector(".reply-text").value, 800);
-  if (!post || !text) return;
-  await updateDoc(doc(db, "posts", id), { replies: [...(post._raw.replies || []), {
-    id: "r" + Date.now(), uid: uid(), author: clip(f.querySelector(".reply-author").value, 40) || "طالب بالدفعة", text, isBest: false }] });
-});
-window.toggleBestAnswer = guard(async (postId, replyId) => {
-  const post = S.posts.find(p => p.id === postId); if (!post) return;
-  await updateDoc(doc(db, "posts", postId), { replies: (post._raw.replies || []).map(r => r.id === replyId ? { ...r, isBest: !r.isBest } : r) });
-});
-
-// ---------- المشاركات ----------
-onSnapshot(query(collection(db, "resources"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
-  S.resources = snap.docs.map(d => { const r = d.data();
-    return { id: d.id, student: esc(r.student), subject: esc(r.subject), title: esc(r.title), notes: esc(r.notes) }; });
-  window.renderSharedResources();
-}, err);
-const sendRes = async (s, sub, t, n) => addDoc(collection(db, "resources"), { uid: uid(), student: clip(s, 40),
-  subject: sub, title: clip(t, 120), notes: clip(n, 1000), createdAt: serverTimestamp() });
-window.handleResourceSubmit = guard(async (e) => { e.preventDefault();
-  await sendRes($("resStudentName").value, $("resSubject").value, $("resTitle").value, $("resNotes").value);
-  e.target.reset(); toast("تم نشر مشاركتك للجميع!"); });
-window.handleQuickModalResource = guard(async (e) => { e.preventDefault();
-  await sendRes($("modalResStudent").value, $("modalResSubject").value, $("modalResTitle").value, $("modalResNotes").value);
-  e.target.reset(); closePortalModal("quickShareModal"); switchTab("contact"); toast("تم نشر مشاركتك!"); });
-
-// ---------- الاقتراحات (للمطور فقط) ----------
-const sendSug = async (name, type, msg) => addDoc(collection(db, "suggestions"), { uid: uid(),
-  name: clip(name, 40) || "مجهول الهوية", type, message: clip(msg, 1000), createdAt: serverTimestamp() });
-window.handleSuggestionSubmit = guard(async (e) => { e.preventDefault();
-  await sendSug($("anonCheck").checked ? "" : $("sugName").value, $("sugType").value, $("sugMessage").value);
-  e.target.reset(); $("sugNameWrapper").classList.remove("hidden"); toast("وصلت رسالتك، شكراً لك!"); });
-window.handleQuickModalSuggestion = guard(async (e) => { e.preventDefault();
-  await sendSug($("modalSugName").value, "رسالة سريعة", $("modalSugMsg").value);
-  e.target.reset(); closePortalModal("quickSuggestionModal"); toast("وصلت رسالتك، شكراً لك!"); });
-
-// ---------- الإعلانات الدائمة ----------
-onSnapshot(query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(20)), (snap) => {
-  S.permanentAds = [...baseAds, ...snap.docs.map(d => { const a = d.data();
-    return { id: d.id, title: esc(a.title), desc: esc(a.desc), link: safeUrl(a.link), btnText: esc(a.btnText), color: a.color, locked: false }; })];
-  renderPermanentAds();
-}, err);
-window.handleCreatePermanentAd = async (e) => { e.preventDefault();
-  try { await addDoc(collection(db, "ads"), { title: clip($("newAdTitle").value, 120), desc: clip($("newAdDesc").value, 300),
-    link: $("newAdLink").value.trim(), btnText: clip($("newAdBtnText").value, 40) || "فتح الرابط", color: $("newAdColor").value, createdAt: serverTimestamp() });
-    e.target.reset(); toast("تم نشر الإعلان للجميع"); } catch (x) { err(x); toast("تعذر النشر"); } };
-window.deletePermanentAd = async (id) => { await deleteDoc(doc(db, "ads", id)).catch(err); toast("تم حذف الإعلان"); };
-
-// ---------- ملفات الدفعة (روابط أو ملفات صغيرة حتى 600KB) ----------
-$("permanentAdsContainer").insertAdjacentHTML("afterend",
-  '<div id="filesCard" class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm hidden"><h3 class="text-lg font-extrabold mb-4">ملفات وروابط الدفعة</h3><div id="filesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>');
-let filesData = [];
-onSnapshot(query(collection(db, "files"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
-  filesData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  $("filesCard").classList.toggle("hidden", !filesData.length);
-  $("filesList").innerHTML = filesData.map(f => `<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-sm">
-    <div class="min-w-0"><b class="block break-words">${esc(f.title)}</b><span class="text-xs text-slate-400">${f.kind === "file" ? kb(f.size) : "رابط"}</span></div>
-    ${f.kind === "link" ? `<a href="${safeUrl(f.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold text-xs shrink-0">فتح</a>`
-      : `<button data-dl="${esc(f.id)}" class="text-blue-600 font-bold text-xs shrink-0">تحميل</button>`}</div>`).join("");
-  renderAdminFiles();
-}, err);
-$("filesCard").addEventListener("click", async (e) => {
-  const id = e.target.dataset.dl; if (!id) return;
-  const f = filesData.find(x => x.id === id), s = await getDoc(doc(db, "filedata", id)).catch(err);
-  if (!f || !s?.exists()) return toast("تعذر تحميل الملف");
-  const a = document.createElement("a"); a.href = s.data().data; a.download = f.name || f.title; a.click();
-});
-
-// ---------- لوحة المطور (دخول بجوجل) ----------
-$("devLockScreen").innerHTML = `<p class="text-sm font-bold text-slate-600 dark:text-slate-300">سجّل الدخول بحساب المطور للمتابعة</p>
-  <button id="googleLoginBtn" class="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-extrabold text-sm">تسجيل الدخول بجوجل</button>
-  <p id="loginMsg" class="text-xs text-rose-600 font-bold"></p>`;
-$("googleLoginBtn").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => toast("تعذر تسجيل الدخول"));
-window.unlockDevPanel = () => {};
-["mods", "visitors"].forEach(t => $("devTabBtn-" + t)?.classList.add("hidden"));
-const panel = $("devPanelContent");
-panel.insertAdjacentHTML("beforeend", `<div class="space-y-5 border-t border-slate-200 dark:border-slate-800 pt-4">
-  <div class="flex items-center justify-between"><h4 class="font-extrabold text-sm">أدوات الإدارة</h4>
-    <button data-act="logout" class="text-xs text-rose-600 font-bold">تسجيل الخروج</button></div>
-  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المستخدمون (<span id="admUsersCount">0</span>) — الأخضر متصل الآن</h5><div id="admUsers" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
-  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المواضيع والردود</h5><div id="admPosts" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
-  <div><h5 class="text-xs font-bold text-slate-500 mb-1">المشاركات</h5><div id="admRes" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
-  <div><h5 class="text-xs font-bold text-slate-500 mb-1">الاقتراحات الواردة</h5><div id="admSug" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
-  <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-    <h5 class="text-xs font-bold">إضافة ملف أو رابط للموقع</h5>
-    <input id="fileTitle" placeholder="عنوان الملف" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
-    <input id="fileUrl" type="url" placeholder="رابط خارجي (Google Drive مثلاً) — أو اختر ملفاً صغيراً بالأسفل" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
-    <input id="fileInput" type="file" class="w-full text-xs"><p class="text-[11px] text-slate-400">الملفات المرفوعة حتى 600KB. للأكبر استخدم رابط Drive.</p>
-    <button data-act="addfile" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إضافة</button>
-    <div id="admFiles" class="space-y-2"></div></div></div>`);
-const row = (h, b) => `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2 text-xs"><div class="min-w-0 break-words">${h}</div><div class="flex gap-2 shrink-0">${b}</div></div>`;
-const btn = (act, label, a = {}) => `<button data-act="${act}" ${Object.entries(a).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")} class="text-rose-600 font-bold">${label}</button>`;
-let users = [], bans = new Set();
-function renderUsers() {
-  $("admUsersCount").textContent = users.length;
-  $("admUsers").innerHTML = users.map(u => { const on = u.lastSeen?.toMillis && Date.now() - u.lastSeen.toMillis() < 150000, b = bans.has(u.id);
-    return row(`<span class="inline-block w-2 h-2 rounded-full ${on ? "bg-emerald-500" : "bg-slate-300"} ml-1"></span><b>${esc(u.name)}</b> — ${esc(u.device)} — زيارات: ${u.visits || 1}<br><span class="text-slate-400">${when(u.lastSeen)}</span>${b ? ' <b class="text-rose-600">(محظور)</b>' : ""}`,
-      b ? btn("unban", "فك الحظر", { id: u.id }) : btn("ban", "حظر", { id: u.id, name: u.name })); }).join("") || "لا يوجد";
-}
-function renderAdminFiles() {
-  if ($("admFiles")) $("admFiles").innerHTML = filesData.map(f => row(esc(f.title), btn("del", "حذف", { col: "files", id: f.id }))).join("");
-}
-function setAdminUI() {
-  $("devLockScreen").classList.toggle("hidden", isAdmin); panel.classList.toggle("hidden", !isAdmin);
-  const bd = $("activeAdminBadge");
-  if (!isAdmin) { bd.classList.add("hidden"); return; }
-  bd.textContent = "المطور"; bd.classList.remove("hidden"); switchDevSubTab("ads"); renderPermanentAds(); renderAdminFiles();
-  unsubs.push(onSnapshot(query(collection(db, "visitors"), orderBy("lastSeen", "desc"), limit(200)), (s) => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); }, err));
-  unsubs.push(onSnapshot(collection(db, "banned"), (s) => { bans = new Set(s.docs.map(d => d.id)); renderUsers(); }, err));
-  unsubs.push(onSnapshot(collection(db, "posts"), (s) => { $("admPosts").innerHTML = s.docs.map(d => { const p = d.data();
-    const reps = (p.replies || []).map(r => `<div class="mt-1 pr-3 border-r-2 border-slate-300 flex justify-between gap-2"><span>${esc(r.author)}: ${esc(r.text)}</span><span class="shrink-0 flex gap-2">${btn("delreply", "حذف", { id: d.id, rid: r.id })}${r.uid ? btn("ban", "حظر", { id: r.uid, name: r.author }) : ""}</span></div>`).join("");
-    return row(`<b>${esc(p.title)}</b> — ${esc(p.author)}${reps}`, btn("del", "حذف", { col: "posts", id: d.id }) + (p.uid ? btn("ban", "حظر", { id: p.uid, name: p.author }) : "")); }).join("") || "لا يوجد"; }, err));
-  unsubs.push(onSnapshot(collection(db, "resources"), (s) => { $("admRes").innerHTML = s.docs.map(d => { const r = d.data();
-    return row(`<b>${esc(r.title)}</b> — ${esc(r.student)}`, btn("del", "حذف", { col: "resources", id: d.id }) + (r.uid ? btn("ban", "حظر", { id: r.uid, name: r.student }) : "")); }).join("") || "لا يوجد"; }, err));
-  unsubs.push(onSnapshot(query(collection(db, "suggestions"), orderBy("createdAt", "desc"), limit(50)), (s) => { $("admSug").innerHTML = s.docs.map(d => { const m = d.data();
-    return row(`<b>${esc(m.name)}</b> (${esc(m.type)}): ${esc(m.message)}`, btn("del", "حذف", { col: "suggestions", id: d.id }) + (m.uid ? btn("ban", "حظر", { id: m.uid, name: m.name }) : "")); }).join("") || "لا توجد رسائل"; }, err));
-}
-panel.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-act]"); if (!b || !isAdmin) return; const d = b.dataset;
-  try {
-    if (d.act === "logout") return signOut(auth);
-    if (d.act === "del" && confirm("تأكيد الحذف؟")) { await deleteDoc(doc(db, d.col, d.id)); if (d.col === "files") await deleteDoc(doc(db, "filedata", d.id)).catch(() => {}); toast("تم الحذف"); }
-    if (d.act === "delreply" && confirm("حذف الرد؟")) { const p = S.posts.find(x => x.id === d.id);
-      await updateDoc(doc(db, "posts", d.id), { replies: (p._raw.replies || []).filter(r => r.id !== d.rid) }); toast("تم حذف الرد"); }
-    if (d.act === "ban" && confirm("حظر " + d.name + " من النشر؟")) { await setDoc(doc(db, "banned", d.id), { name: d.name || "", createdAt: serverTimestamp() }); toast("تم الحظر"); }
-    if (d.act === "unban") { await deleteDoc(doc(db, "banned", d.id)); toast("تم فك الحظر"); }
-    if (d.act === "addfile") {
-      const title = clip($("fileTitle").value, 120), url = $("fileUrl").value.trim(), file = $("fileInput").files[0];
-      if (!title || (!url && !file)) return toast("اكتب عنواناً وأضف رابطاً أو ملفاً");
-      if (file) {
-        if (file.size > 600 * 1024) return toast("الملف أكبر من 600KB، استخدم رابط Drive");
-        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
-        const ref = await addDoc(collection(db, "files"), { kind: "file", title, name: file.name, size: file.size, createdAt: serverTimestamp() });
-        await setDoc(doc(db, "filedata", ref.id), { data });
-      } else await addDoc(collection(db, "files"), { kind: "link", title, url, createdAt: serverTimestamp() });
-      $("fileTitle").value = ""; $("fileUrl").value = ""; $("fileInput").value = ""; toast("تمت الإضافة");
-    }
-  } catch (x) { err(x); toast("تعذر تنفيذ العملية"); }
-});
-
-// زر دخول المطور في الفوتر
-document.querySelector("footer .flex-wrap")?.insertAdjacentHTML("beforeend",
-  '<button onclick="openPortalModal(\'secretDevModal\')" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span>دخول المطور</span></button>');
-if (window.lucide) lucide.createIcons();
-</script>
-
-</body>
-</html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>بوابة الدفعة التعليمية - تانية بكالوريا 2027</title>
-    
-    <!-- تحميل Tailwind CSS -->
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
-                    }
-                }
-            }
+            theme: { extend: { fontFamily: { sans: ['Cairo', 'Tajawal', 'sans-serif'] } } }
         }
     </script>
 
-    <!-- خط عربي عصري -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    
-    <!-- أيقونات Lucide -->
+
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- تنسيقات أساسية واحتياطية مدمجة لضمان عمل الشكل دائماً -->
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-        }
-        
-        body {
-            margin: 0;
-            background-color: #f8fafc;
-            color: #0f172a;
-            direction: rtl;
-        }
-        body.dark {
-            background-color: #020617;
-            color: #f1f5f9;
-        }
+        * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background-color: #f8fafc; color: #0f172a; direction: rtl; }
+        body.dark { background-color: #020617; color: #f1f5f9; }
         .tab-active {
             background: linear-gradient(135deg, #2563eb, #4f46e5) !important;
             color: #ffffff !important;
             box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
-        }
-        .fallback-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 1.5rem;
-            padding: 1.5rem;
-        }
-        body.dark .fallback-card {
-            background: #0f172a;
-            border-color: #1e293b;
-        }
-        .hidden {
-            display: none !important;
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        .fallback-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1.5rem; padding: 1.5rem; }
+        body.dark .fallback-card { background: #0f172a; border-color: #1e293b; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
 
-    <!-- شريط التنبيهات العاجل العلوي -->
+    <!-- شريط التنبيهات العلوي -->
     <div class="bg-gradient-to-l from-blue-700 via-indigo-700 to-blue-800 text-white text-xs sm:text-sm py-2.5 px-4 shadow-sm">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-bold">
@@ -342,21 +59,17 @@ if (window.lucide) lucide.createIcons();
         </div>
     </div>
 
-    <!-- الهيدر وشريط التنقل -->
+    <!-- الهيدر -->
     <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 sm:h-20">
-                <!-- الشعار والعنوان (يفتح نافذة المطور عند النقر 5 مرات متتالية) -->
                 <div onclick="handleSecretLogoTap()" class="flex items-center gap-3 cursor-pointer select-none group">
-                    <!-- شعار تانية بكالوريا 2027 - الموقع الرسمي -->
                     <div id="headerLogoContainer" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-b from-[#041438] via-[#072663] to-[#02091c] border border-cyan-400/40 flex flex-col items-center justify-center p-1 shadow-lg relative overflow-hidden shrink-0 group-hover:scale-105 transition">
                         <span class="text-[7px] text-blue-100/90 font-bold tracking-tight leading-none">البكالوريا المصرية</span>
                         <div class="flex items-center gap-0.5 my-0.5">
                             <span class="text-[11px] sm:text-xs font-black text-cyan-300 drop-shadow-[0_1px_4px_rgba(34,211,238,0.6)] leading-none">تانية بكالوريا</span>
                         </div>
                         <span class="bg-[#e8d5b5] text-[#051b47] text-[6.5px] font-black px-1.5 py-0.2 rounded-sm leading-tight shadow-sm">الموقع الرسمي 2027</span>
-                        <div class="absolute -bottom-2 -left-2 w-5 h-5 bg-cyan-400/20 rounded-full blur-sm"></div>
-                        <div class="absolute -top-2 -right-2 w-4 h-4 bg-rose-500/25 rounded-full blur-sm"></div>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
@@ -369,7 +82,6 @@ if (window.lucide) lucide.createIcons();
                     </div>
                 </div>
 
-                <!-- أزرار سريعة -->
                 <div class="flex items-center gap-2 sm:gap-3">
                     <a href="https://sprixportal.jp/" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition">
                         <i data-lucide="terminal" class="w-4 h-4"></i>
@@ -381,111 +93,83 @@ if (window.lucide) lucide.createIcons();
                 </div>
             </div>
 
-            <!-- شريط التبويبات للتنقل السلس -->
             <nav class="flex items-center justify-between gap-2 overflow-x-auto pb-3 pt-1 no-scrollbar" id="mainNav">
                 <div class="flex items-center gap-2">
                     <button onclick="switchTab('home')" data-tab="home" class="nav-btn tab-active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition">
-                        <i data-lucide="home" class="w-4 h-4"></i>
-                        <span>الرئيسية والإعلانات</span>
+                        <i data-lucide="home" class="w-4 h-4"></i><span>الرئيسية والإعلانات</span>
                     </button>
                     <button onclick="switchTab('coding')" data-tab="coding" class="nav-btn bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition">
-                        <i data-lucide="code-2" class="w-4 h-4"></i>
-                        <span>البرمجة والتطبيقات</span>
+                        <i data-lucide="code-2" class="w-4 h-4"></i><span>البرمجة والتطبيقات</span>
                     </button>
                     <button onclick="switchTab('forum')" data-tab="forum" class="nav-btn bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition">
-                        <i data-lucide="messages-square" class="w-4 h-4"></i>
-                        <span>منتدى الدفعة</span>
+                        <i data-lucide="messages-square" class="w-4 h-4"></i><span>منتدى الدفعة</span>
                         <span id="forumCountBadge" class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">0</span>
                     </button>
                     <button onclick="switchTab('contact')" data-tab="contact" class="nav-btn bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition">
-                        <i data-lucide="send" class="w-4 h-4"></i>
-                        <span>الإرسال والتواصل</span>
+                        <i data-lucide="send" class="w-4 h-4"></i><span>الإرسال والتواصل</span>
                     </button>
                     <button onclick="switchTab('tools')" data-tab="tools" class="nav-btn bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition">
-                        <i data-lucide="wrench" class="w-4 h-4"></i>
-                        <span>أدوات الطالب</span>
+                        <i data-lucide="wrench" class="w-4 h-4"></i><span>أدوات الطالب</span>
                     </button>
                 </div>
 
-                <!-- أزرار فتح النوافذ السريعة للموقع -->
                 <div class="flex items-center gap-2 shrink-0">
                     <button onclick="openPortalModal('quickShareModal')" class="bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>نافذة مشاركة سريعة</span>
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i><span>نافذة مشاركة سريعة</span>
                     </button>
                     <button onclick="openPortalModal('windowsHubModal')" class="bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 dark:hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition">
-                        <i data-lucide="layout-grid" class="w-4 h-4 text-amber-400"></i>
-                        <span>نوافذ الموقع</span>
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-amber-400"></i><span>نوافذ الموقع</span>
                     </button>
                 </div>
             </nav>
         </div>
     </header>
 
-    <!-- المحتوى الرئيسي -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        <!-- ========================================================= -->
-        <!-- القسم 1: الرئيسية ولوحة الإعلانات والتنبيهات              -->
-        <!-- ========================================================= -->
+        <!-- القسم 1: الرئيسية -->
         <section id="tab-home" class="tab-section fade-in space-y-8">
-            <!-- بطاقة الترحيب الرئيسية مع الشعار الرسمي -->
             <div class="bg-gradient-to-bl from-[#062156] via-[#04153a] to-[#020817] border border-cyan-500/25 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-6">
                 <div class="relative z-10 flex-grow">
                     <span class="inline-flex items-center gap-1.5 bg-cyan-400/15 border border-cyan-400/30 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-cyan-200 mb-4">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
                         البكالوريا المصرية • الموقع الرسمي 2027
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-black mb-3 leading-snug">
-                        مساحة الدفعة للتواصل، النقاش، ومشاركة المشاريع
-                    </h2>
+                    <h2 class="text-2xl sm:text-3xl font-black mb-3 leading-snug">مساحة الدفعة للتواصل، النقاش، ومشاركة المشاريع</h2>
                     <p class="text-blue-100 text-sm sm:text-base max-w-2xl leading-relaxed mb-6">
                         شارك أسئلتك وأفكارك في منتدى الدفعة التفاعلي، استعرض المشاريع البرمجية للزملاء، أرسل مشاركاتك واقتراحاتك، وتابع تدريبات منصة SPRIX بكل سهولة.
                     </p>
                     <div class="flex flex-wrap gap-3">
                         <button onclick="switchTab('forum')" class="bg-cyan-400 text-slate-950 hover:bg-cyan-300 px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center gap-2">
-                            <i data-lucide="message-circle" class="w-4 h-4"></i>
-                            <span>ادخل منتدى النقاش</span>
+                            <i data-lucide="message-circle" class="w-4 h-4"></i><span>ادخل منتدى النقاش</span>
                         </button>
                         <button onclick="openPortalModal('quickShareModal')" class="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>أرسل مشاركة للدفعة</span>
+                            <i data-lucide="send" class="w-4 h-4"></i><span>أرسل مشاركة للدفعة</span>
                         </button>
                         <button onclick="openPortalModal('windowsHubModal')" class="bg-slate-950/50 hover:bg-slate-950/70 border border-white/20 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
-                            <i data-lucide="app-window" class="w-4 h-4 text-amber-300"></i>
-                            <span>جميع نوافذ الموقع</span>
+                            <i data-lucide="app-window" class="w-4 h-4 text-amber-300"></i><span>جميع نوافذ الموقع</span>
                         </button>
                         <a href="https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-extrabold shadow-md transition flex items-center gap-2">
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                            <span>جروب واتساب الدفعة</span>
+                            <i data-lucide="users" class="w-4 h-4"></i><span>جروب واتساب الدفعة</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- بطاقة الشعار البصري للدفعة 2027 -->
                 <div id="heroLogoContainer" class="relative z-10 w-full sm:w-64 h-52 rounded-3xl bg-gradient-to-b from-[#062463] via-[#041640] to-[#010612] border-2 border-cyan-400/40 shadow-2xl flex flex-col items-center justify-center p-4 text-center shrink-0 overflow-hidden select-none">
                     <span class="text-xs text-blue-100 font-bold tracking-wide mb-1">البكالوريا المصرية</span>
                     <div class="relative my-1">
                         <span class="absolute -top-3 left-1 bg-blue-500/30 border border-cyan-300/40 text-white text-[11px] font-black px-2 py-0.5 rounded-md rotate-[-6deg]">2027</span>
-                        <div class="text-3xl sm:text-4xl font-black text-cyan-300 drop-shadow-[0_3px_10px_rgba(34,211,238,0.65)] leading-tight pt-2">
-                            تانية بكالوريا
-                        </div>
+                        <div class="text-3xl sm:text-4xl font-black text-cyan-300 drop-shadow-[0_3px_10px_rgba(34,211,238,0.65)] leading-tight pt-2">تانية بكالوريا</div>
                     </div>
                     <div class="mt-3 bg-[#e8d5b5] text-[#051b47] px-4 py-1 rounded-md border border-amber-700/40 shadow-md">
                         <span class="text-sm font-black tracking-wide">الموقع الرسمي</span>
                     </div>
-                    <div class="absolute -bottom-4 left-6 w-8 h-8 bg-cyan-400/40 rounded-lg rotate-12 blur-[2px]"></div>
-                    <div class="absolute top-6 -left-3 w-6 h-6 bg-rose-500/50 rounded-md -rotate-12 blur-[1px]"></div>
-                    <div class="absolute bottom-6 -right-3 w-7 h-7 bg-rose-500/45 rounded-md rotate-12 blur-[1px]"></div>
                 </div>
-
                 <div class="absolute -bottom-12 -left-12 w-56 h-56 bg-cyan-400/15 rounded-full blur-2xl"></div>
             </div>
 
-            <!-- إعلانات المطور الدائمة والمثبتة -->
             <div id="permanentAdsContainer" class="space-y-4"></div>
 
-            <!-- لوحة الإعلانات والتنبيهات التنظيمية -->
             <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
                     <div>
@@ -495,9 +179,7 @@ if (window.lucide) lucide.createIcons();
                         </h3>
                         <p class="text-xs text-slate-500 mt-1">آخر المستجدات والتنبيهات التنظيمية لطلاب تانية بكالوريا 2027</p>
                     </div>
-                    <span class="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-xs font-bold px-3 py-1.5 rounded-xl">
-                        تحديثات الدفعة
-                    </span>
+                    <span class="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-xs font-bold px-3 py-1.5 rounded-xl">تحديثات الدفعة</span>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -507,51 +189,38 @@ if (window.lucide) lucide.createIcons();
                             <span class="text-[11px] text-slate-400">تنبيه هام</span>
                         </div>
                         <h4 class="font-extrabold text-base">استكمال التمارين العملية</h4>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                            يرجى من جميع طلاب الدفعة التأكد من تسجيل الدخول إلى منصة SPRIX وحل الوحدات المطلوبة في الموعد المحدد.
-                        </p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">يرجى من جميع طلاب الدفعة التأكد من تسجيل الدخول إلى منصة SPRIX وحل الوحدات المطلوبة في الموعد المحدد.</p>
                     </div>
-
                     <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-extrabold text-blue-600 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-lg">منتدى الدفعة</span>
                             <span class="text-[11px] text-slate-400">تحديث</span>
                         </div>
                         <h4 class="font-extrabold text-base">تفعيل ميزة أفضل إجابة</h4>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                            يمكنكم الآن طرح استفساراتكم في منتدى الدفعة وتمييز الإجابات الأدق لمساعدة باقي الزملاء بسرعة.
-                        </p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">يمكنكم الآن طرح استفساراتكم في منتدى الدفعة وتمييز الإجابات الأدق لمساعدة باقي الزملاء بسرعة.</p>
                     </div>
-
                     <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-extrabold text-purple-600 bg-purple-50 dark:bg-purple-950/50 px-2.5 py-1 rounded-lg">مشاركات الطلاب</span>
                             <span class="text-[11px] text-slate-400">مفتوح للجميع</span>
                         </div>
                         <h4 class="font-extrabold text-base">شارك مشروعك أو ملفك</h4>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                            أرسل روابط مشاريعك البرمجية أو ملفاتك المفيدة من قسم الإرسال والتواصل ليتم عرضها لجميع طلاب الدفعة.
-                        </p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">أرسل روابط مشاريعك البرمجية أو ملفاتك المفيدة من قسم الإرسال والتواصل ليتم عرضها لجميع طلاب الدفعة.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- القسم 2: البرمجة والتطبيقات ومنصة SPRIX                   -->
-        <!-- ========================================================= -->
+        <!-- القسم 2: البرمجة -->
         <section id="tab-coding" class="tab-section hidden fade-in space-y-6">
             <div class="bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
                 <div>
                     <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full">مساحة المطورين والبرمجة</span>
                     <h2 class="text-2xl font-black mt-3 mb-2">مشاريع الدفعة ومنصة التدريب العملي SPRIX</h2>
-                    <p class="text-slate-300 text-sm max-w-2xl">
-                        استعرض التطبيقات والألعاب التعليمية التي يطورها طلاب الدفعة، وانتقل مباشرة إلى منصة SPRIX لتنفيذ التمارين البرمجية.
-                    </p>
+                    <p class="text-slate-300 text-sm max-w-2xl">استعرض التطبيقات والألعاب التعليمية التي يطورها طلاب الدفعة، وانتقل مباشرة إلى منصة SPRIX لتنفيذ التمارين البرمجية.</p>
                 </div>
                 <a href="https://sprixportal.jp/" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition flex items-center gap-2 shrink-0">
-                    <i data-lucide="terminal" class="w-5 h-5"></i>
-                    <span>الذهاب إلى منصة SPRIX</span>
+                    <i data-lucide="terminal" class="w-5 h-5"></i><span>الذهاب إلى منصة SPRIX</span>
                 </a>
             </div>
 
@@ -563,15 +232,12 @@ if (window.lucide) lucide.createIcons();
                             <i data-lucide="globe" class="w-5 h-5 text-blue-500"></i>
                         </div>
                         <h3 class="text-lg font-extrabold mb-2">معرض المشاريع والتطبيقات البرمجية</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
-                            مجموعة من المواقع والتطبيقات التفاعلية المطورة بأيدي طلاب الدفعة لتعزيز المهارات التقنية والبرمجية.
-                        </p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">مجموعة من المواقع والتطبيقات التفاعلية المطورة بأيدي طلاب الدفعة لتعزيز المهارات التقنية والبرمجية.</p>
                     </div>
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-500">تطوير: محمد أيمن جمال</span>
                         <a href="https://mohammedpoet461-lab.github.io/MOAYMEN/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
-                            <span>استعراض</span>
-                            <i data-lucide="arrow-up-left" class="w-3.5 h-3.5"></i>
+                            <span>استعراض</span><i data-lucide="arrow-up-left" class="w-3.5 h-3.5"></i>
                         </a>
                     </div>
                 </div>
@@ -583,15 +249,12 @@ if (window.lucide) lucide.createIcons();
                             <i data-lucide="cpu" class="w-5 h-5 text-emerald-500"></i>
                         </div>
                         <h3 class="text-lg font-extrabold mb-2">بوابة التدريب العملي SPRIX</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
-                            الرابط الرسمي المباشر لمنصة التدريب والاختبارات البرمجية التفاعلية المعتمدة لطلاب الدفعة.
-                        </p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">الرابط الرسمي المباشر لمنصة التدريب والاختبارات البرمجية التفاعلية المعتمدة لطلاب الدفعة.</p>
                     </div>
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-500">رابط رسمي</span>
                         <a href="https://sprixportal.jp/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1">
-                            <span>فتح المنصة</span>
-                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>فتح المنصة</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                         </a>
                     </div>
                 </div>
@@ -602,16 +265,12 @@ if (window.lucide) lucide.createIcons();
                     </div>
                     <h3 class="text-base font-extrabold mb-1">أضف مشروعك البرمجي هنا</h3>
                     <p class="text-xs text-slate-500 mb-4">هل صممت موقعاً أو لعبة أو أداة مفيدة؟ شارك الرابط مع الدفعة ليتم نشره باسمك.</p>
-                    <button onclick="openPortalModal('quickShareModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
-                        إرسال رابط المشروع
-                    </button>
+                    <button onclick="openPortalModal('quickShareModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition">إرسال رابط المشروع</button>
                 </div>
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- القسم 3: منتدى نقاش الدفعة المتكامل                       -->
-        <!-- ========================================================= -->
+        <!-- القسم 3: المنتدى -->
         <section id="tab-forum" class="tab-section hidden fade-in space-y-6">
             <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -623,8 +282,7 @@ if (window.lucide) lucide.createIcons();
                         <p class="text-xs text-slate-500 mt-1">اطرح سؤالك، شارك فكرتك، وساعد زملاءك في الوصول لأفضل إجابة</p>
                     </div>
                     <button onclick="openNewPostModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition flex items-center gap-2 self-start">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                        <span>موضوع أو سؤال جديد</span>
+                        <i data-lucide="plus" class="w-4 h-4"></i><span>موضوع أو سؤال جديد</span>
                     </button>
                 </div>
 
@@ -642,13 +300,10 @@ if (window.lucide) lucide.createIcons();
                     </select>
                 </div>
             </div>
-
             <div id="forumPostsList" class="space-y-4"></div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- القسم 4: الإرسال والتواصل ومشاركات الطلاب                 -->
-        <!-- ========================================================= -->
+        <!-- القسم 4: الإرسال والتواصل -->
         <section id="tab-contact" class="tab-section hidden fade-in space-y-8">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
@@ -661,7 +316,6 @@ if (window.lucide) lucide.createIcons();
                             <p class="text-xs text-slate-500">تُضاف مشاركتك مباشرة إلى قائمة مشاركات الدفعة باسمك</p>
                         </div>
                     </div>
-
                     <form onsubmit="handleResourceSubmit(event)" class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -678,20 +332,16 @@ if (window.lucide) lucide.createIcons();
                                 </select>
                             </div>
                         </div>
-
                         <div>
                             <label class="block text-xs font-bold mb-1.5">عنوان المشاركة</label>
                             <input type="text" id="resTitle" required placeholder="مثال: تطبيق تنظيم الوقت أو رابط مشروع" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
-
                         <div>
                             <label class="block text-xs font-bold mb-1.5">الرابط أو التفاصيل</label>
                             <textarea id="resNotes" rows="3" required placeholder="ضع رابط Google Drive أو رابط المشروع أو وصفاً للمشاركة..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                         </div>
-
                         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm shadow transition flex items-center justify-center gap-2">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>نشر المشاركة للدفعة</span>
+                            <i data-lucide="send" class="w-4 h-4"></i><span>نشر المشاركة للدفعة</span>
                         </button>
                     </form>
                 </div>
@@ -706,18 +356,15 @@ if (window.lucide) lucide.createIcons();
                             <p class="text-xs text-slate-500">أرسل اقتراحاً لتطوير الموقع أو تواصل مع مسؤولي الدفعة</p>
                         </div>
                     </div>
-
                     <form onsubmit="handleSuggestionSubmit(event)" class="space-y-4">
                         <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl">
                             <span class="text-xs font-bold">إرسال كمجهول الهوية</span>
                             <input type="checkbox" id="anonCheck" onchange="toggleAnonInput()" class="w-4 h-4 accent-blue-600 rounded">
                         </div>
-
                         <div id="sugNameWrapper">
                             <label class="block text-xs font-bold mb-1.5">اسمك (اختياري)</label>
                             <input type="text" id="sugName" placeholder="اكتب اسمك هنا..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
-
                         <div>
                             <label class="block text-xs font-bold mb-1.5">نوع الرسالة</label>
                             <select id="sugType" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
@@ -726,15 +373,12 @@ if (window.lucide) lucide.createIcons();
                                 <option value="رسالة للمطور">رسالة مباشرة لفريق التطوير</option>
                             </select>
                         </div>
-
                         <div>
                             <label class="block text-xs font-bold mb-1.5">نص الرسالة</label>
                             <textarea id="sugMessage" rows="3" required placeholder="اكتب اقتراحك أو استفسارك بكل وضوح..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
                         </div>
-
                         <button type="submit" class="w-full bg-slate-900 dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 text-white py-3 rounded-xl font-bold text-sm shadow transition flex items-center justify-center gap-2">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>إرسال الرسالة الآن</span>
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>إرسال الرسالة الآن</span>
                         </button>
                     </form>
                 </div>
@@ -749,9 +393,7 @@ if (window.lucide) lucide.createIcons();
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- القسم 5: أدوات الطالب التفاعلية                           -->
-        <!-- ========================================================= -->
+        <!-- القسم 5: الأدوات -->
         <section id="tab-tools" class="tab-section hidden fade-in space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
@@ -760,30 +402,13 @@ if (window.lucide) lucide.createIcons();
                         حاسبة النسبة المئوية والتقدير
                     </h3>
                     <p class="text-xs text-slate-500 mb-5">أدخل درجاتك التجريبية لحساب نسبتك المئوية وتقديرك العام فوراً</p>
-
                     <div class="space-y-3" id="gradesInputs">
-                        <div class="flex items-center justify-between gap-3">
-                            <label class="text-sm font-bold w-28">الاختبار 1</label>
-                            <input type="number" min="0" max="100" value="92" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none">
-                        </div>
-                        <div class="flex items-center justify-between gap-3">
-                            <label class="text-sm font-bold w-28">الاختبار 2</label>
-                            <input type="number" min="0" max="100" value="88" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none">
-                        </div>
-                        <div class="flex items-center justify-between gap-3">
-                            <label class="text-sm font-bold w-28">الاختبار 3</label>
-                            <input type="number" min="0" max="100" value="96" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none">
-                        </div>
-                        <div class="flex items-center justify-between gap-3">
-                            <label class="text-sm font-bold w-28">الاختبار 4</label>
-                            <input type="number" min="0" max="100" value="90" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none">
-                        </div>
-                        <div class="flex items-center justify-between gap-3">
-                            <label class="text-sm font-bold w-28">الاختبار 5</label>
-                            <input type="number" min="0" max="100" value="94" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none">
-                        </div>
+                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 1</label><input type="number" min="0" max="100" value="92" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 2</label><input type="number" min="0" max="100" value="88" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 3</label><input type="number" min="0" max="100" value="96" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 4</label><input type="number" min="0" max="100" value="90" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 5</label><input type="number" min="0" max="100" value="94" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
                     </div>
-
                     <div class="mt-6 p-4 rounded-2xl bg-gradient-to-l from-blue-600 to-indigo-600 text-white flex items-center justify-between">
                         <div>
                             <span class="text-xs text-blue-100 block">النسبة المئوية المتوقعة</span>
@@ -799,47 +424,26 @@ if (window.lucide) lucide.createIcons();
                         اختصارات مفيدة للعمل على الحاسوب
                     </h3>
                     <p class="text-xs text-slate-500 mb-5">اختصارات سريعة تسهل عليك الكتابة والبرمجة وتنظيم الملفات</p>
-
                     <div class="space-y-2.5 text-xs">
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-                            <span class="font-bold">نسخ النص أو الملف المحدد</span>
-                            <kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + C</kbd>
-                        </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-                            <span class="font-bold">لصق المحتوى المنسوخ</span>
-                            <kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + V</kbd>
-                        </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-                            <span class="font-bold">التراجع عن آخر خطوة</span>
-                            <kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + Z</kbd>
-                        </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-                            <span class="font-bold">البحث السريع داخل الصفحة أو الملف</span>
-                            <kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + F</kbd>
-                        </div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-                            <span class="font-bold">التبديل السريع بين النوافذ المفتوحة</span>
-                            <kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Alt + Tab</kbd>
-                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">نسخ النص أو الملف المحدد</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + C</kbd></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">لصق المحتوى المنسوخ</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + V</kbd></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">التراجع عن آخر خطوة</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + Z</kbd></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">البحث السريع داخل الصفحة أو الملف</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + F</kbd></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">التبديل السريع بين النوافذ المفتوحة</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Alt + Tab</kbd></div>
                     </div>
                 </div>
             </div>
         </section>
-
     </main>
 
-    <!-- ========================================================= -->
-    <!-- نوافذ الموقع التفاعلية (Modals)                           -->
-    <!-- ========================================================= -->
+    <!-- ===================== النوافذ ===================== -->
 
-    <!-- 1. نافذة إضافة موضوع جديد في المنتدى -->
+    <!-- 1. موضوع جديد -->
     <div id="newPostModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h3 class="text-lg font-black">إضافة موضوع جديد للمنتدى</h3>
-                <button onclick="closeNewPostModal()" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <button onclick="closeNewPostModal()" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="handleNewForumPost(event)" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -882,79 +486,46 @@ if (window.lucide) lucide.createIcons();
         </div>
     </div>
 
-    <!-- 2. نافذة مركز نوافذ الموقع (Windows Hub Modal) -->
+    <!-- 2. مركز النوافذ -->
     <div id="windowsHubModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center">
-                        <i data-lucide="layout-grid" class="w-5 h-5"></i>
-                    </div>
+                    <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center"><i data-lucide="layout-grid" class="w-5 h-5"></i></div>
                     <div>
                         <h3 class="text-xl font-black">مركز نوافذ الموقع السريعة</h3>
                         <p class="text-xs text-slate-500">اختر النافذة التي ترغب بفتحها مباشرة دون مغادرة صفحتك</p>
                     </div>
                 </div>
-                <button onclick="closePortalModal('windowsHubModal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 hover:text-rose-600 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <button onclick="closePortalModal('windowsHubModal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 hover:text-rose-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button onclick="closePortalModal('windowsHubModal'); openNewPostModal();" class="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/60 text-right hover:scale-[1.02] transition flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-                        <i data-lucide="message-square-plus" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة سؤال أو نقاش جديد</h4>
-                        <p class="text-xs text-slate-500 mt-1">انشر سؤالاً أو موضوعاً جديداً في منتدى الدفعة فوراً.</p>
-                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0"><i data-lucide="message-square-plus" class="w-5 h-5"></i></div>
+                    <div><h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة سؤال أو نقاش جديد</h4><p class="text-xs text-slate-500 mt-1">انشر سؤالاً أو موضوعاً جديداً في منتدى الدفعة فوراً.</p></div>
                 </button>
-
                 <button onclick="closePortalModal('windowsHubModal'); openPortalModal('quickShareModal');" class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 text-right hover:scale-[1.02] transition flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة إرسال مشروع أو ملف</h4>
-                        <p class="text-xs text-slate-500 mt-1">شارك رابط مشروعك البرمجي أو ملفك المفيد مع الجميع.</p>
-                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i data-lucide="upload-cloud" class="w-5 h-5"></i></div>
+                    <div><h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة إرسال مشروع أو ملف</h4><p class="text-xs text-slate-500 mt-1">شارك رابط مشروعك البرمجي أو ملفك المفيد مع الجميع.</p></div>
                 </button>
-
                 <button onclick="closePortalModal('windowsHubModal'); openPortalModal('quickSuggestionModal');" class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/60 text-right hover:scale-[1.02] transition flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
-                        <i data-lucide="mail-question" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة الاقتراحات والتواصل</h4>
-                        <p class="text-xs text-slate-500 mt-1">أرسل ملاحظة أو اقتراحاً للإدارة باسمك أو كمجهول الهوية.</p>
-                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0"><i data-lucide="mail-question" class="w-5 h-5"></i></div>
+                    <div><h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة الاقتراحات والتواصل</h4><p class="text-xs text-slate-500 mt-1">أرسل ملاحظة أو اقتراحاً للإدارة باسمك أو كمجهول الهوية.</p></div>
                 </button>
-
                 <button onclick="closePortalModal('windowsHubModal'); openPortalModal('rulesModal');" class="p-4 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-900/60 text-right hover:scale-[1.02] transition flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
-                        <i data-lucide="shield-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة ميثاق وتنظيم الدفعة</h4>
-                        <p class="text-xs text-slate-500 mt-1">تعرف على قواعد النشر والتعاون داخل بوابة الدفعة.</p>
-                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                    <div><h4 class="font-extrabold text-sm text-slate-900 dark:text-white">نافذة ميثاق وتنظيم الدفعة</h4><p class="text-xs text-slate-500 mt-1">تعرف على قواعد النشر والتعاون داخل بوابة الدفعة.</p></div>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 3. نافذة إرسال مشاركة سريعة (Quick Share Modal) -->
+    <!-- 3. مشاركة سريعة -->
     <div id="quickShareModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-lg font-black flex items-center gap-2">
-                    <i data-lucide="upload-cloud" class="w-5 h-5 text-emerald-600"></i>
-                    <span>نافذة مشاركة سريعة للدفعة</span>
-                </h3>
-                <button onclick="closePortalModal('quickShareModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <h3 class="text-lg font-black flex items-center gap-2"><i data-lucide="upload-cloud" class="w-5 h-5 text-emerald-600"></i><span>نافذة مشاركة سريعة للدفعة</span></h3>
+                <button onclick="closePortalModal('quickShareModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="handleQuickModalResource(event)" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -987,17 +558,12 @@ if (window.lucide) lucide.createIcons();
         </div>
     </div>
 
-    <!-- 4. نافذة الاقتراحات والتواصل السريعة (Quick Suggestion Modal) -->
+    <!-- 4. اقتراحات سريعة -->
     <div id="quickSuggestionModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-lg font-black flex items-center gap-2">
-                    <i data-lucide="message-circle" class="w-5 h-5 text-amber-500"></i>
-                    <span>نافذة الاقتراحات والتواصل</span>
-                </h3>
-                <button onclick="closePortalModal('quickSuggestionModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <h3 class="text-lg font-black flex items-center gap-2"><i data-lucide="message-circle" class="w-5 h-5 text-amber-500"></i><span>نافذة الاقتراحات والتواصل</span></h3>
+                <button onclick="closePortalModal('quickSuggestionModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="handleQuickModalSuggestion(event)" class="space-y-4">
                 <div>
@@ -1016,37 +582,23 @@ if (window.lucide) lucide.createIcons();
         </div>
     </div>
 
-    <!-- 5. نافذة ميثاق وتنظيم الدفعة (Rules Modal) -->
+    <!-- 5. الميثاق -->
     <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-lg font-black flex items-center gap-2">
-                    <i data-lucide="shield-check" class="w-5 h-5 text-purple-600"></i>
-                    <span>ميثاق وقواعد بوابة الدفعة</span>
-                </h3>
-                <button onclick="closePortalModal('rulesModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <h3 class="text-lg font-black flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-purple-600"></i><span>ميثاق وقواعد بوابة الدفعة</span></h3>
+                <button onclick="closePortalModal('rulesModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <ul class="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                <li class="flex items-start gap-2">
-                    <span class="text-emerald-600 font-black">✓</span>
-                    <span>الاحترام المتبادل بين جميع طلاب الدفعة في المنتدى والتعليقات.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                    <span class="text-emerald-600 font-black">✓</span>
-                    <span>التأكد من صحة الروابط والمشاريع قبل نشرها في قسم المشاركات.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                    <span class="text-emerald-600 font-black">✓</span>
-                    <span>تمييز أفضل إجابة في الأسئلة لمساعدة باقي الزملاء في الوصول للحل بسرعة.</span>
-                </li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>الاحترام المتبادل بين جميع طلاب الدفعة في المنتدى والتعليقات.</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>التأكد من صحة الروابط والمشاريع قبل نشرها في قسم المشاركات.</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>تمييز أفضل إجابة في الأسئلة لمساعدة باقي الزملاء في الوصول للحل بسرعة.</span></li>
             </ul>
             <button onclick="closePortalModal('rulesModal')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white">فهمت ذلك</button>
         </div>
     </div>
 
-    <!-- 6. نافذة تسجيل الدخول الترحيبي البسيط للطلاب -->
+    <!-- 6. الترحيب -->
     <div id="welcomeStudentModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl fade-in text-center">
             <div id="welcomeLogoContainer" class="w-44 h-32 rounded-2xl bg-gradient-to-b from-[#062463] via-[#041640] to-[#010612] border border-cyan-400/40 shadow-lg flex flex-col items-center justify-center p-3 mx-auto mb-4 relative overflow-hidden">
@@ -1059,59 +611,41 @@ if (window.lucide) lucide.createIcons();
             <p class="text-xs text-slate-500 mb-5">أدخل اسمك الثنائي لمرة واحدة لتخصيص تجربتك في المنتدى والمشاركات</p>
             <form onsubmit="handleStudentCheckIn(event)" class="space-y-3 text-right">
                 <input type="text" id="welcomeStudentNameInput" required placeholder="اكتب اسمك هنا (مثال: أحمد علي)..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 text-center">
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-extrabold text-sm shadow-lg transition">
-                    دخول إلى بوابة الدفعة
-                </button>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-extrabold text-sm shadow-lg transition">دخول إلى بوابة الدفعة</button>
             </form>
         </div>
     </div>
 
-    <!-- 7. لوحة تحكم المطور والمشرفين السرية + الربط مع واتساب -->
+    <!-- 7. لوحة المطور -->
     <div id="secretDevModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center">
-                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
-                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-6 h-6"></i></div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h3 class="text-xl font-black">لوحة تحكم المطور والمشرفين</h3>
+                            <h3 class="text-xl font-black">لوحة تحكم المطور</h3>
                             <span id="activeAdminBadge" class="hidden bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full"></span>
                         </div>
-                        <p class="text-xs text-slate-500">إدارة الصور والشعار، الإعلانات الدائمة، المشرفين، وسجل الزوار</p>
+                        <p class="text-xs text-slate-500">إدارة الشعار، الإعلانات، الملفات، المستخدمين، والمحتوى</p>
                     </div>
                 </div>
-                <button onclick="closePortalModal('secretDevModal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 hover:text-rose-600 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <button onclick="closePortalModal('secretDevModal')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 hover:text-rose-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
-            <!-- شاشة قفل بكلمة مرور -->
-            <div id="devLockScreen" class="space-y-4 max-w-sm mx-auto py-6 text-center">
-                <p class="text-sm font-bold text-slate-600 dark:text-slate-300">أدخل رمز المطور أو رمز المشرف السري للوصول</p>
-                <input type="password" id="devPasswordInput" placeholder="الرمز السري (المطور: 2025)" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-sm text-center font-mono outline-none focus:ring-2 focus:ring-blue-500">
-                <button onclick="unlockDevPanel()" class="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-extrabold text-sm transition">
-                    فتح لوحة الإدارة
-                </button>
-            </div>
+            <!-- يتم ملؤها بزر دخول Google من سكربت Firebase -->
+            <div id="devLockScreen" class="space-y-4 max-w-sm mx-auto py-6 text-center"></div>
 
-            <!-- محتوى لوحة المطور بعد الفتح -->
             <div id="devPanelContent" class="hidden space-y-6">
                 <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
                     <button onclick="switchDevSubTab('branding')" id="devTabBtn-branding" class="dev-sub-btn bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold transition">تغيير الشعار والصور</button>
                     <button onclick="switchDevSubTab('ads')" id="devTabBtn-ads" class="dev-sub-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-xs font-extrabold transition">الإعلانات الدائمة</button>
-                    <button onclick="switchDevSubTab('mods')" id="devTabBtn-mods" class="dev-sub-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-xs font-extrabold transition">إدارة المشرفين</button>
-                    <button onclick="switchDevSubTab('visitors')" id="devTabBtn-visitors" class="dev-sub-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-xs font-extrabold transition">سجل الزوار والواتساب</button>
                 </div>
 
-                <!-- 1. قسم تغيير الشعار والصور -->
                 <div id="devSub-branding" class="dev-sub-section space-y-4">
                     <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4">
-                        <h4 class="font-extrabold text-sm flex items-center gap-2">
-                            <i data-lucide="image" class="w-4 h-4 text-blue-600"></i>
-                            تحديث صورة شعار الموقع وبطاقة الترحيب
-                        </h4>
+                        <h4 class="font-extrabold text-sm flex items-center gap-2"><i data-lucide="image" class="w-4 h-4 text-blue-600"></i>تحديث صورة شعار الموقع وبطاقة الترحيب</h4>
+                        <p class="text-[11px] text-slate-400">ملاحظة: تغيير الشعار يظهر عندك أنت فقط (لا يُحفظ للزوار).</p>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold mb-1.5">رفع صورة جديدة من جهازك</label>
@@ -1125,19 +659,13 @@ if (window.lucide) lucide.createIcons();
                                 </div>
                             </div>
                         </div>
-                        <div class="pt-2">
-                            <button onclick="resetDefaultLogo()" class="text-xs text-rose-600 font-bold hover:underline">استعادة الشعار الافتراضي (تانية بكالوريا 2027)</button>
-                        </div>
+                        <div class="pt-2"><button onclick="resetDefaultLogo()" class="text-xs text-rose-600 font-bold hover:underline">استعادة الشعار الافتراضي (تانية بكالوريا 2027)</button></div>
                     </div>
                 </div>
 
-                <!-- 2. قسم إنشاء وإدارة الإعلانات الدائمة -->
                 <div id="devSub-ads" class="dev-sub-section hidden space-y-4">
                     <form onsubmit="handleCreatePermanentAd(event)" class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                        <h4 class="font-extrabold text-sm flex items-center gap-2">
-                            <i data-lucide="megaphone" class="w-4 h-4 text-amber-500"></i>
-                            إنشاء إعلان دائم جديد في الصفحة الرئيسية
-                        </h4>
+                        <h4 class="font-extrabold text-sm flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4 text-amber-500"></i>إنشاء إعلان دائم جديد في الصفحة الرئيسية</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold mb-1">عنوان الإعلان</label>
@@ -1167,197 +695,71 @@ if (window.lucide) lucide.createIcons();
                                 <input type="text" id="newAdBtnText" placeholder="مثال: افتح الرابط الآن" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none">
                             </div>
                         </div>
-                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold transition">
-                            نشر وتثبيت الإعلان الدائم
-                        </button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold transition">نشر وتثبيت الإعلان الدائم</button>
                     </form>
-
                     <div>
                         <h4 class="font-extrabold text-xs text-slate-500 mb-2">الإعلانات الدائمة المنشورة حالياً:</h4>
                         <div id="devAdsListContainer" class="space-y-2"></div>
                     </div>
                 </div>
-
-                <!-- 3. قسم إضافة وإدارة المشرفين -->
-                <div id="devSub-mods" class="dev-sub-section hidden space-y-4">
-                    <form onsubmit="handleAddModerator(event)" class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                        <h4 class="font-extrabold text-sm flex items-center gap-2">
-                            <i data-lucide="user-plus" class="w-4 h-4 text-purple-600"></i>
-                            إضافة مشرف جديد للدفعة
-                        </h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold mb-1">اسم المشرف</label>
-                                <input type="text" id="modNameInput" required placeholder="مثال: يوسف أحمد" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold mb-1">الصفة / الدور</label>
-                                <input type="text" id="modRoleInput" required placeholder="مثال: مشرف المنتدى" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold mb-1">رمز دخول المشرف السري</label>
-                                <input type="text" id="modPassInput" required placeholder="مثال: 7788" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono outline-none">
-                            </div>
-                        </div>
-                        <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold transition">
-                            إضافة المشرف وتفعيل الرمز
-                        </button>
-                    </form>
-
-                    <div>
-                        <h4 class="font-extrabold text-xs text-slate-500 mb-2">قائمة المشرفين المعتمدين:</h4>
-                        <div id="moderatorsListContainer" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <!-- 4. قسم سجل الزوار والربط مع واتساب -->
-                <div id="devSub-visitors" class="dev-sub-section hidden space-y-4">
-                    <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <h4 class="font-extrabold text-sm text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-                                <i data-lucide="phone-forwarded" class="w-4 h-4"></i>
-                                ربط سجل الدخول مع حساب واتساب المطور
-                            </h4>
-                            <span class="text-[11px] font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-lg">WhatsApp Sync</span>
-                        </div>
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="tel" id="devWhatsappNumber" placeholder="رقم الواتساب بالصيغة الدولية (مثال: 2010xxxxxxxx)" class="flex-grow bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono outline-none">
-                            <button onclick="saveDevWhatsapp()" class="bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold transition">حفظ الرقم</button>
-                            <button onclick="sendVisitorsReportToWhatsapp()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="send" class="w-4 h-4"></i>
-                                <span>إرسال التقرير للواتس الآن</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <h4 class="font-extrabold text-sm flex items-center gap-2">
-                                <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
-                                قائمة من دخل الموقع (<span id="visitorsTotalCount">0</span>)
-                            </h4>
-                            <button onclick="clearVisitorsLog()" class="text-xs text-rose-600 font-bold hover:underline">مسح السجل</button>
-                        </div>
-                        <div id="visitorsLogContainer" class="space-y-2 max-h-64 overflow-y-auto"></div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
 
-    <!-- إشعار منبثق (Toast) -->
+    <!-- Toast -->
     <div id="toastBox" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 border border-slate-700">
         <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
         <span id="toastMessage">تمت العملية بنجاح</span>
     </div>
 
-    <!-- تذييل الصفحة وبيانات المبرمج -->
+    <!-- الفوتر -->
     <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-12 py-8 px-4">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-right">
             <div>
-                <p class="text-sm font-extrabold text-slate-800 dark:text-slate-200">
-                    بوابة تانية بكالوريا 2027 • الموقع الرسمي للدفعة
-                </p>
-                <p class="text-xs text-slate-500 mt-1">
-                    تطوير وبرمجة: <span class="font-bold text-blue-600 dark:text-blue-400">محمد أيمن جمال (Mohammed Poet)</span>
-                </p>
+                <p class="text-sm font-extrabold text-slate-800 dark:text-slate-200">بوابة تانية بكالوريا 2027 • الموقع الرسمي للدفعة</p>
+                <p class="text-xs text-slate-500 mt-1">تطوير وبرمجة: <span class="font-bold text-blue-600 dark:text-blue-400">محمد أيمن جمال (Mohammed Poet)</span></p>
             </div>
-
             <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-bold">
-                <a href="https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU" target="_blank" rel="noopener noreferrer" class="text-emerald-600 hover:underline flex items-center gap-1">
-                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                    <span>جروب واتساب الدفعة</span>
-                </a>
-                <a href="https://sprixportal.jp/" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1">
-                    <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
-                    <span>منصة SPRIX</span>
-                </a>
-                <a href="https://mohammedpoet461-lab.github.io/MOAYMEN/" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1">
-                    <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                    <span>موقع المبرمج</span>
-                </a>
-                <a href="https://www.instagram.com/mohamed_aymen_gamal" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-pink-600 flex items-center gap-1">
-                    <i data-lucide="instagram" class="w-3.5 h-3.5"></i>
-                    <span>Instagram</span>
-                </a>
+                <a href="https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU" target="_blank" rel="noopener noreferrer" class="text-emerald-600 hover:underline flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>جروب واتساب الدفعة</span></a>
+                <a href="https://sprixportal.jp/" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="terminal" class="w-3.5 h-3.5"></i><span>منصة SPRIX</span></a>
+                <a href="https://mohammedpoet461-lab.github.io/MOAYMEN/" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="globe" class="w-3.5 h-3.5"></i><span>موقع المبرمج</span></a>
+                <a href="https://www.instagram.com/mohamed_aymen_gamal" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-slate-300 hover:text-pink-600 flex items-center gap-1"><i data-lucide="instagram" class="w-3.5 h-3.5"></i><span>Instagram</span></a>
             </div>
         </div>
     </footer>
 
-    <!-- السكربت التفاعلي الشامل -->
+    <!-- =====================================================================
+         السكربت 1: الواجهة (عادي) — لازم يجي قبل سكربت Firebase
+         ===================================================================== -->
     <script>
-        // البيانات الافتراضية للمنتدى والمشاركات
         window.initialDefaultPosts = [
-            {
-                id: 'post-1',
-                author: 'محمد أيمن جمال',
-                subject: 'مشروع',
-                tag: 'مشروع برمجي',
-                title: 'إطلاق بوابة الدفعة التفاعلية لطلاب 2 بكالوريا',
-                content: 'أهلاً بالجميع! تم إطلاق هذه المنصة لتكون مرجعاً موحداً لمنتدى النقاش، مشاركة المشاريع البرمجية، والتواصل السريع بين طلاب الدفعة.',
-                likes: 18,
-                time: 'منذ ساعتين',
-                replies: [
-                    { id: 'rep-1', author: 'يوسف خالد', text: 'عمل رائع ومنظم جداً، بالتوفيق للجميع!', isBest: true }
-                ]
-            },
-            {
-                id: 'post-2',
-                author: 'سارة محمود',
-                subject: 'سؤال',
-                tag: 'سؤال',
-                title: 'استفسار بخصوص تمارين منصة SPRIX العملية',
-                content: 'هل انتهى الجميع من حل الوحدة التدريبية الحالية على منصة SPRIX؟ أحتاج مساعدة بسيطة في التمرين الأخير.',
-                likes: 9,
-                time: 'منذ 4 ساعات',
-                replies: [
-                    { id: 'rep-2', author: 'عمر طارق', text: 'نعم، تأكدي من مراجعة شروط الحلقات التكرارية في التمرين الأخير وستعمل معك بنجاح.', isBest: true }
-                ]
-            }
+            { id: 'post-1', author: 'محمد أيمن جمال', subject: 'مشروع', tag: 'مشروع برمجي',
+              title: 'إطلاق بوابة الدفعة التفاعلية لطلاب 2 بكالوريا',
+              content: 'أهلاً بالجميع! تم إطلاق هذه المنصة لتكون مرجعاً موحداً لمنتدى النقاش، مشاركة المشاريع البرمجية، والتواصل السريع بين طلاب الدفعة.',
+              likes: 18, time: 'منذ ساعتين',
+              replies: [{ id: 'rep-1', author: 'يوسف خالد', text: 'عمل رائع ومنظم جداً، بالتوفيق للجميع!', isBest: true }] }
         ];
 
         window.initialDefaultResources = [
-            {
-                id: 'res-1',
-                student: 'محمد أيمن جمال',
-                subject: 'مشروع برمجي',
-                title: 'معرض المشاريع والتطبيقات البرمجية',
-                notes: 'https://mohammedpoet461-lab.github.io/MOAYMEN/'
-            },
-            {
-                id: 'res-2',
-                student: 'فريق الدفعة',
-                subject: 'أداة وموقع',
-                title: 'بوابة التدريب العملي SPRIX',
-                notes: 'https://sprixportal.jp/'
-            }
+            { id: 'res-1', student: 'محمد أيمن جمال', subject: 'مشروع برمجي', title: 'معرض المشاريع والتطبيقات البرمجية', notes: 'https://mohammedpoet461-lab.github.io/MOAYMEN/' },
+            { id: 'res-2', student: 'فريق الدفعة', subject: 'أداة وموقع', title: 'بوابة التدريب العملي SPRIX', notes: 'https://sprixportal.jp/' }
         ];
 
         window.appState = {
             posts: [...window.initialDefaultPosts],
             resources: [...window.initialDefaultResources],
-            visitors: [],
             currentStudentName: '',
-            devWhatsapp: '',
             secretTapCount: 0,
             customLogoUrl: '',
-            moderators: [
-                { id: 'mod-owner', name: 'محمد أيمن جمال', role: 'المطور الرئيسي', pass: '2025', isOwner: true }
-            ],
             permanentAds: [
-                {
-                    id: 'ad-whatsapp',
-                    title: 'انضم الآن إلى جروب واتساب الدفعة الرسمي (2 بكالوريا)',
-                    desc: 'تابع القرارات الفورية، التنبيهات اليومية، وتواصل مع زملائك في الدفعة مباشرة.',
-                    link: 'https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU',
-                    btnText: 'انضم للجروب الآن',
-                    color: 'emerald',
-                    locked: true
-                }
+                { id: 'ad-whatsapp',
+                  title: 'انضم الآن إلى جروب واتساب الدفعة الرسمي (2 بكالوريا)',
+                  desc: 'تابع القرارات الفورية، التنبيهات اليومية، وتواصل مع زملائك في الدفعة مباشرة.',
+                  link: 'https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU',
+                  btnText: 'انضم للجروب الآن', color: 'emerald', locked: true }
             ]
         };
 
-        // نظام التتبع الصامت للمطور + الربط مع واتساب
         function detectDeviceType() {
             const ua = navigator.userAgent;
             if (/android/i.test(ua)) return 'هاتف Android';
@@ -1365,38 +767,16 @@ if (window.lucide) lucide.createIcons();
             return 'حاسوب (Desktop)';
         }
 
-        function recordVisitorEntry(studentName, actionLabel = 'دخول البوابة') {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-            const dateStr = now.toLocaleDateString('ar-EG');
-
-            const entry = {
-                id: 'vis-' + Date.now(),
-                name: studentName || 'زائر (بدون اسم بعد)',
-                action: actionLabel,
-                device: detectDeviceType(),
-                time: `${dateStr} - ${timeStr}`
-            };
-
-            window.appState.visitors.unshift(entry);
-            renderVisitorsLog();
-        }
-
         function handleStudentCheckIn(event) {
             event.preventDefault();
             const nameInput = document.getElementById('welcomeStudentNameInput').value.trim();
             if (!nameInput) return;
-
             window.appState.currentStudentName = nameInput;
             closePortalModal('welcomeStudentModal');
-            recordVisitorEntry(nameInput, 'تسجيل دخول بالاسم');
-
-            const autoFields = ['postAuthor', 'resStudentName', 'modalResStudent'];
-            autoFields.forEach(id => {
+            ['postAuthor', 'resStudentName', 'modalResStudent'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el && !el.value) el.value = nameInput;
             });
-
             showToast(`أهلاً بك يا ${nameInput} في بوابة الدفعة!`);
         }
 
@@ -1416,32 +796,10 @@ if (window.lucide) lucide.createIcons();
             }
         });
 
-        function unlockDevPanel() {
-            const pass = document.getElementById('devPasswordInput').value.trim();
-            const matchedAdmin = window.appState.moderators.find(m => m.pass === pass);
-            if (matchedAdmin || pass === 'admin') {
-                const adminInfo = matchedAdmin || { name: 'المطور الرئيسي', role: 'مدير النظام' };
-                document.getElementById('devLockScreen').classList.add('hidden');
-                document.getElementById('devPanelContent').classList.remove('hidden');
-                const badge = document.getElementById('activeAdminBadge');
-                if (badge) {
-                    badge.textContent = `${adminInfo.name} (${adminInfo.role})`;
-                    badge.classList.remove('hidden');
-                }
-                renderVisitorsLog();
-                renderModeratorsList();
-                renderPermanentAds();
-                if (window.lucide) lucide.createIcons();
-            } else {
-                showToast('رمز الدخول السري غير صحيح!');
-            }
-        }
-
         function switchDevSubTab(subId) {
             document.querySelectorAll('.dev-sub-section').forEach(el => el.classList.add('hidden'));
             const target = document.getElementById('devSub-' + subId);
             if (target) target.classList.remove('hidden');
-
             document.querySelectorAll('.dev-sub-btn').forEach(btn => {
                 btn.classList.remove('bg-blue-600', 'text-white');
                 btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
@@ -1456,75 +814,33 @@ if (window.lucide) lucide.createIcons();
 
         function updatePortalLogos(imageUrl) {
             window.appState.customLogoUrl = imageUrl;
-            const headerEl = document.getElementById('headerLogoContainer');
-            const heroEl = document.getElementById('heroLogoContainer');
-            const welcomeEl = document.getElementById('welcomeLogoContainer');
-
-            if (imageUrl) {
-                if (headerEl) headerEl.innerHTML = `<img src="${imageUrl}" alt="شعار الدفعة" class="w-full h-full object-cover">`;
-                if (heroEl) heroEl.innerHTML = `<img src="${imageUrl}" alt="شعار الدفعة" class="w-full h-full object-cover rounded-2xl">`;
-                if (welcomeEl) welcomeEl.innerHTML = `<img src="${imageUrl}" alt="شعار الدفعة" class="w-full h-full object-cover">`;
-            }
+            const ids = ['headerLogoContainer', 'heroLogoContainer', 'welcomeLogoContainer'];
+            if (!imageUrl) return;
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const img = document.createElement('img');
+                img.src = imageUrl; img.alt = 'شعار الدفعة'; img.className = 'w-full h-full object-cover';
+                el.innerHTML = ''; el.appendChild(img);
+            });
         }
 
         function handleLogoFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
-                updatePortalLogos(e.target.result);
-                showToast('تم تحديث صورة الشعار في الموقع بنجاح!');
-            };
+            reader.onload = (e) => { updatePortalLogos(e.target.result); showToast('تم تحديث صورة الشعار في الموقع بنجاح!'); };
             reader.readAsDataURL(file);
         }
 
         function applyCustomLogoUrl() {
             const url = document.getElementById('customLogoUrlInput').value.trim();
-            if (!url) {
-                showToast('يرجى إدخال رابط صورة صحيح');
-                return;
-            }
+            if (!/^https?:\/\//i.test(url)) { showToast('يرجى إدخال رابط صورة صحيح'); return; }
             updatePortalLogos(url);
             showToast('تم تطبيق رابط الصورة الجديد بنجاح!');
         }
 
-        function resetDefaultLogo() {
-            window.appState.customLogoUrl = '';
-            const headerEl = document.getElementById('headerLogoContainer');
-            const heroEl = document.getElementById('heroLogoContainer');
-            const welcomeEl = document.getElementById('welcomeLogoContainer');
-
-            if (headerEl) {
-                headerEl.innerHTML = `
-                    <span class="text-[7px] text-blue-100/90 font-bold tracking-tight leading-none">البكالوريا المصرية</span>
-                    <div class="flex items-center gap-0.5 my-0.5">
-                        <span class="text-[11px] sm:text-xs font-black text-cyan-300 drop-shadow-[0_1px_4px_rgba(34,211,238,0.6)] leading-none">تانية بكالوريا</span>
-                    </div>
-                    <span class="bg-[#e8d5b5] text-[#051b47] text-[6.5px] font-black px-1.5 py-0.2 rounded-sm leading-tight shadow-sm">الموقع الرسمي 2027</span>
-                `;
-            }
-            if (heroEl) {
-                heroEl.innerHTML = `
-                    <span class="text-xs text-blue-100 font-bold tracking-wide mb-1">البكالوريا المصرية</span>
-                    <div class="relative my-1">
-                        <span class="absolute -top-3 left-1 bg-blue-500/30 border border-cyan-300/40 text-white text-[11px] font-black px-2 py-0.5 rounded-md rotate-[-6deg]">2027</span>
-                        <div class="text-3xl sm:text-4xl font-black text-cyan-300 drop-shadow-[0_3px_10px_rgba(34,211,238,0.65)] leading-tight pt-2">تانية بكالوريا</div>
-                    </div>
-                    <div class="mt-3 bg-[#e8d5b5] text-[#051b47] px-4 py-1 rounded-md border border-amber-700/40 shadow-md">
-                        <span class="text-sm font-black tracking-wide">الموقع الرسمي</span>
-                    </div>
-                `;
-            }
-            if (welcomeEl) {
-                welcomeEl.innerHTML = `
-                    <span class="text-[10px] text-blue-100 font-bold">البكالوريا المصرية</span>
-                    <span class="text-[10px] font-black text-white bg-blue-500/30 px-1.5 rounded mt-0.5">2027</span>
-                    <div class="text-xl font-black text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.6)] leading-tight">تانية بكالوريا</div>
-                    <span class="mt-1.5 bg-[#e8d5b5] text-[#051b47] text-[10px] font-black px-2.5 py-0.5 rounded-sm">الموقع الرسمي</span>
-                `;
-            }
-            showToast('تمت استعادة الشعار الافتراضي');
-        }
+        function resetDefaultLogo() { location.reload(); }
 
         function getAdGradientClass(color) {
             const map = {
@@ -1536,35 +852,6 @@ if (window.lucide) lucide.createIcons();
             return map[color] || map.blue;
         }
 
-        function handleCreatePermanentAd(event) {
-            event.preventDefault();
-            const title = document.getElementById('newAdTitle').value.trim();
-            const desc = document.getElementById('newAdDesc').value.trim();
-            const color = document.getElementById('newAdColor').value;
-            const link = document.getElementById('newAdLink').value.trim();
-            const btnText = document.getElementById('newAdBtnText').value.trim() || 'فتح الرابط';
-
-            window.appState.permanentAds.push({
-                id: 'ad-' + Date.now(),
-                title,
-                desc,
-                link,
-                btnText,
-                color,
-                locked: false
-            });
-
-            event.target.reset();
-            renderPermanentAds();
-            showToast('تم نشر وتثبيت الإعلان الدائم بنجاح!');
-        }
-
-        function deletePermanentAd(adId) {
-            window.appState.permanentAds = window.appState.permanentAds.filter(a => a.id !== adId);
-            renderPermanentAds();
-            showToast('تم حذف الإعلان');
-        }
-
         function renderPermanentAds() {
             const homeContainer = document.getElementById('permanentAdsContainer');
             const devList = document.getElementById('devAdsListContainer');
@@ -1573,9 +860,7 @@ if (window.lucide) lucide.createIcons();
                 homeContainer.innerHTML = window.appState.permanentAds.map(ad => `
                     <div class="bg-gradient-to-l ${getAdGradientClass(ad.color)} rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 border">
                         <div class="flex items-center gap-4 text-center sm:text-right">
-                            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 mx-auto sm:mx-0">
-                                <i data-lucide="megaphone" class="w-7 h-7 text-white"></i>
-                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 mx-auto sm:mx-0"><i data-lucide="megaphone" class="w-7 h-7 text-white"></i></div>
                             <div>
                                 <div class="flex items-center justify-center sm:justify-start gap-2 mb-1">
                                     <span class="bg-amber-300 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full">إعلان دائم ومثبت</span>
@@ -1587,142 +872,25 @@ if (window.lucide) lucide.createIcons();
                         </div>
                         ${ad.link ? `
                             <a href="${ad.link}" target="_blank" rel="noopener noreferrer" class="bg-white text-slate-900 hover:bg-slate-100 px-6 py-3 rounded-2xl font-black text-sm shadow-xl transition flex items-center gap-2 shrink-0">
-                                <span>${ad.btnText}</span>
-                                <i data-lucide="external-link" class="w-4 h-4"></i>
-                            </a>
-                        ` : ''}
-                    </div>
-                `).join('');
+                                <span>${ad.btnText}</span><i data-lucide="external-link" class="w-4 h-4"></i>
+                            </a>` : ''}
+                    </div>`).join('');
             }
 
             if (devList) {
                 devList.innerHTML = window.appState.permanentAds.map(ad => `
                     <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
-                        <div>
-                            <span class="font-extrabold block">${ad.title}</span>
-                            <span class="text-slate-400">${ad.desc}</span>
-                        </div>
+                        <div><span class="font-extrabold block">${ad.title}</span><span class="text-slate-400">${ad.desc}</span></div>
                         ${ad.locked ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-bold">أساسي</span>' : `<button onclick="deletePermanentAd('${ad.id}')" class="text-rose-600 font-bold hover:underline px-2">حذف</button>`}
-                    </div>
-                `).join('');
+                    </div>`).join('');
             }
-
             if (window.lucide) lucide.createIcons();
-        }
-
-        function handleAddModerator(event) {
-            event.preventDefault();
-            const name = document.getElementById('modNameInput').value.trim();
-            const role = document.getElementById('modRoleInput').value.trim();
-            const pass = document.getElementById('modPassInput').value.trim();
-
-            if (!name || !pass) return;
-
-            window.appState.moderators.push({
-                id: 'mod-' + Date.now(),
-                name,
-                role,
-                pass,
-                isOwner: false
-            });
-
-            event.target.reset();
-            renderModeratorsList();
-            showToast(`تمت إضافة المشرف (${name}) بنجاح!`);
-        }
-
-        function removeModerator(modId) {
-            window.appState.moderators = window.appState.moderators.filter(m => m.id !== modId);
-            renderModeratorsList();
-            showToast('تم حذف المشرف');
-        }
-
-        function renderModeratorsList() {
-            const container = document.getElementById('moderatorsListContainer');
-            if (!container) return;
-
-            container.innerHTML = window.appState.moderators.map(m => `
-                <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
-                    <div>
-                        <span class="font-extrabold text-slate-900 dark:text-white">${m.name}</span>
-                        <span class="mr-2 px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold text-[10px]">${m.role}</span>
-                        <span class="block text-[11px] text-slate-400 font-mono mt-0.5">رمز الدخول: ${m.pass}</span>
-                    </div>
-                    ${m.isOwner ? '<span class="text-[10px] font-black bg-amber-300 text-slate-950 px-2.5 py-0.5 rounded-full">المطور</span>' : `<button onclick="removeModerator('${m.id}')" class="text-rose-600 font-bold hover:underline">إزالة</button>`}
-                </div>
-            `).join('');
-        }
-
-        function clearVisitorsLog() {
-            window.appState.visitors = [];
-            renderVisitorsLog();
-            showToast('تم مسح سجل الزوار');
-        }
-
-        function renderVisitorsLog() {
-            const container = document.getElementById('visitorsLogContainer');
-            const countEl = document.getElementById('visitorsTotalCount');
-            const visitors = window.appState.visitors || [];
-
-            if (countEl) countEl.textContent = visitors.length;
-            if (!container) return;
-
-            if (visitors.length === 0) {
-                container.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-center text-xs text-slate-500 font-bold">لا توجد زيارات مسجلة حالياً.</div>`;
-                return;
-            }
-
-            container.innerHTML = visitors.map(v => `
-                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div>
-                        <span class="font-extrabold text-slate-900 dark:text-white block">${v.name}</span>
-                        <span class="text-[11px] text-blue-600 dark:text-blue-400 font-bold">${v.action} • ${v.device}</span>
-                    </div>
-                    <span class="text-[11px] text-slate-400 font-mono">${v.time}</span>
-                </div>
-            `).join('');
-        }
-
-        function saveDevWhatsapp() {
-            const num = document.getElementById('devWhatsappNumber').value.trim().replace(/[^0-9]/g, '');
-            if (!num) {
-                showToast('يرجى إدخال رقم واتساب صحيح');
-                return;
-            }
-            window.appState.devWhatsapp = num;
-            showToast('تم حفظ رقم واتساب المطور بنجاح!');
-        }
-
-        function sendVisitorsReportToWhatsapp() {
-            const inputNum = document.getElementById('devWhatsappNumber').value.trim().replace(/[^0-9]/g, '');
-            const targetNum = inputNum || window.appState.devWhatsapp;
-
-            if (!targetNum) {
-                showToast('أدخل رقم الواتساب الخاص بك أولاً');
-                return;
-            }
-
-            const visitors = window.appState.visitors || [];
-            let report = `📊 *تقرير زوار بوابة تانية بكالوريا 2027*\n`;
-            report += `عدد الزيارات المسجلة: ${visitors.length}\n\n`;
-
-            if (visitors.length === 0) {
-                report += `لا توجد زيارات مسجلة حتى الآن.`;
-            } else {
-                visitors.slice(0, 20).forEach((v, idx) => {
-                    report += `${idx + 1}. *${v.name}* (${v.action})\n   📱 ${v.device} | 🕒 ${v.time}\n`;
-                });
-            }
-
-            const waUrl = `https://wa.me/${targetNum}?text=${encodeURIComponent(report)}`;
-            window.open(waUrl, '_blank', 'noopener,noreferrer');
         }
 
         function switchTab(tabId) {
             document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
             const target = document.getElementById('tab-' + tabId);
             if (target) target.classList.remove('hidden');
-
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 if (btn.dataset.tab === tabId) {
                     btn.classList.add('tab-active');
@@ -1737,6 +905,7 @@ if (window.lucide) lucide.createIcons();
 
         function toggleDarkMode() {
             document.body.classList.toggle('dark');
+            document.documentElement.classList.toggle('dark');
             const isDark = document.body.classList.contains('dark');
             const icon = document.getElementById('darkIcon');
             if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
@@ -1747,74 +916,7 @@ if (window.lucide) lucide.createIcons();
             document.getElementById('newPostModal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
-
-        function closeNewPostModal() {
-            document.getElementById('newPostModal').classList.add('hidden');
-        }
-
-        function handleNewForumPost(event) {
-            event.preventDefault();
-            const author = document.getElementById('postAuthor').value.trim();
-            const subject = document.getElementById('postSubject').value;
-            const tag = document.getElementById('postTag').value;
-            const title = document.getElementById('postTitle').value.trim();
-            const content = document.getElementById('postContent').value.trim();
-
-            window.appState.posts.unshift({
-                id: 'post-' + Date.now(),
-                author,
-                subject,
-                tag,
-                title,
-                content,
-                likes: 1,
-                time: 'الآن',
-                replies: []
-            });
-
-            renderForumPosts();
-            event.target.reset();
-            closeNewPostModal();
-            switchTab('forum');
-            showToast('تم نشر موضوعك في منتدى الدفعة بنجاح!');
-        }
-
-        function likeForumPost(postId) {
-            const post = window.appState.posts.find(p => p.id === postId);
-            if (post) {
-                post.likes++;
-                renderForumPosts();
-            }
-        }
-
-        function addForumReply(event, postId) {
-            event.preventDefault();
-            const form = event.target;
-            const author = form.querySelector('.reply-author').value.trim() || 'طالب بالدفعة';
-            const text = form.querySelector('.reply-text').value.trim();
-            if (!text) return;
-
-            const post = window.appState.posts.find(p => p.id === postId);
-            if (post) {
-                post.replies.push({
-                    id: 'rep-' + Date.now(),
-                    author,
-                    text,
-                    isBest: false
-                });
-                renderForumPosts();
-                showToast('تمت إضافة ردك بنجاح!');
-            }
-        }
-
-        function toggleBestAnswer(postId, replyId) {
-            const post = window.appState.posts.find(p => p.id === postId);
-            if (!post) return;
-            post.replies.forEach(r => {
-                if (r.id === replyId) r.isBest = !r.isBest;
-            });
-            renderForumPosts();
-        }
+        function closeNewPostModal() { document.getElementById('newPostModal').classList.add('hidden'); }
 
         function renderForumPosts() {
             const list = document.getElementById('forumPostsList');
@@ -1823,7 +925,6 @@ if (window.lucide) lucide.createIcons();
 
             const search = (document.getElementById('forumSearchInput')?.value || '').toLowerCase();
             const filter = document.getElementById('forumSubjectFilter')?.value || 'all';
-
             if (badge) badge.textContent = window.appState.posts.length;
 
             const filtered = window.appState.posts.filter(p => {
@@ -1841,9 +942,7 @@ if (window.lucide) lucide.createIcons();
                 <article class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-10 h-10 rounded-2xl bg-blue-600/10 text-blue-600 font-black flex items-center justify-center">
-                                ${post.author.charAt(0)}
-                            </div>
+                            <div class="w-10 h-10 rounded-2xl bg-blue-600/10 text-blue-600 font-black flex items-center justify-center">${post.author.charAt(0)}</div>
                             <div>
                                 <h4 class="font-extrabold text-sm">${post.author}</h4>
                                 <span class="text-[11px] text-slate-400">${post.time}</span>
@@ -1854,23 +953,16 @@ if (window.lucide) lucide.createIcons();
                             <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">${post.subject}</span>
                         </div>
                     </div>
-
                     <div>
                         <h3 class="text-lg font-extrabold mb-1.5">${post.title}</h3>
                         <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${post.content}</p>
                     </div>
-
                     <div class="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs font-bold">
                         <button onclick="likeForumPost('${post.id}')" class="flex items-center gap-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-3 py-1.5 rounded-xl transition">
-                            <i data-lucide="heart" class="w-4 h-4"></i>
-                            <span>إعجاب (${post.likes})</span>
+                            <i data-lucide="heart" class="w-4 h-4"></i><span>إعجاب (${post.likes})</span>
                         </button>
-                        <span class="flex items-center gap-1.5 text-slate-500">
-                            <i data-lucide="message-circle" class="w-4 h-4"></i>
-                            <span>الردود (${post.replies.length})</span>
-                        </span>
+                        <span class="flex items-center gap-1.5 text-slate-500"><i data-lucide="message-circle" class="w-4 h-4"></i><span>الردود (${post.replies.length})</span></span>
                     </div>
-
                     <div class="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 space-y-3">
                         ${post.replies.map(rep => `
                             <div class="p-3 rounded-xl ${rep.isBest ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800' : 'bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800'}">
@@ -1881,26 +973,22 @@ if (window.lucide) lucide.createIcons();
                                     </button>
                                 </div>
                                 <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${rep.text}</p>
-                            </div>
-                        `).join('')}
-
+                            </div>`).join('')}
                         <form onsubmit="addForumReply(event, '${post.id}')" class="flex flex-col sm:flex-row gap-2 pt-1">
                             <input type="text" required placeholder="اسمك" class="reply-author sm:w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
                             <input type="text" required placeholder="اكتب ردك أو إجابتك هنا..." class="reply-text flex-grow bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
                             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition">إرسال الرد</button>
                         </form>
                     </div>
-                </article>
-            `).join('');
+                </article>`).join('');
 
             if (window.lucide) lucide.createIcons();
         }
 
-        window.renderSharedResources = function() {
+        window.renderSharedResources = function () {
             const container = document.getElementById('sharedResourcesList');
             if (!container) return;
-
-            const resources = window.appState?.resources || window.initialDefaultResources || [];
+            const resources = window.appState?.resources || [];
             container.innerHTML = resources.map(res => `
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between space-y-2">
                     <div>
@@ -1911,31 +999,9 @@ if (window.lucide) lucide.createIcons();
                         <h4 class="font-extrabold text-sm text-slate-800 dark:text-white mb-1">${res.title}</h4>
                         <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">${res.notes}</p>
                     </div>
-                </div>
-            `).join('');
-
+                </div>`).join('');
             if (window.lucide) lucide.createIcons();
         };
-
-        function handleResourceSubmit(event) {
-            event.preventDefault();
-            const student = document.getElementById('resStudentName').value.trim();
-            const subject = document.getElementById('resSubject').value;
-            const title = document.getElementById('resTitle').value.trim();
-            const notes = document.getElementById('resNotes').value.trim();
-
-            window.appState.resources.unshift({
-                id: 'res-' + Date.now(),
-                student,
-                subject,
-                title,
-                notes
-            });
-
-            window.renderSharedResources();
-            event.target.reset();
-            showToast('تم نشر مشاركتك للدفعة بنجاح!');
-        }
 
         function toggleAnonInput() {
             const isAnon = document.getElementById('anonCheck').checked;
@@ -1943,70 +1009,23 @@ if (window.lucide) lucide.createIcons();
             if (wrapper) wrapper.classList.toggle('hidden', isAnon);
         }
 
-        function handleSuggestionSubmit(event) {
-            event.preventDefault();
-            const isAnon = document.getElementById('anonCheck').checked;
-            const sender = isAnon ? 'مجهول الهوية' : (document.getElementById('sugName').value.trim() || 'طالب بالدفعة');
-            event.target.reset();
-            document.getElementById('sugNameWrapper').classList.remove('hidden');
-            showToast(`تم إرسال رسالتك بنجاح (${sender})، شكراً لمساهمتك!`);
-        }
-
-        window.openPortalModal = function(modalId) {
+        window.openPortalModal = function (modalId) {
             const modal = document.getElementById(modalId);
-            if (modal) {
-                modal.classList.remove('hidden');
-                if (window.lucide) lucide.createIcons();
-            }
+            if (modal) { modal.classList.remove('hidden'); if (window.lucide) lucide.createIcons(); }
         };
-
-        window.closePortalModal = function(modalId) {
+        window.closePortalModal = function (modalId) {
             const modal = document.getElementById(modalId);
             if (modal) modal.classList.add('hidden');
-        };
-
-        window.handleQuickModalResource = function(event) {
-            event.preventDefault();
-            const student = document.getElementById('modalResStudent').value.trim();
-            const subject = document.getElementById('modalResSubject').value;
-            const title = document.getElementById('modalResTitle').value.trim();
-            const notes = document.getElementById('modalResNotes').value.trim();
-
-            window.appState.resources.unshift({
-                id: 'res-' + Date.now(),
-                student,
-                subject,
-                title,
-                notes
-            });
-
-            window.renderSharedResources();
-            event.target.reset();
-            closePortalModal('quickShareModal');
-            switchTab('contact');
-            showToast('تم نشر مشاركتك في بوابة الدفعة!');
-        };
-
-        window.handleQuickModalSuggestion = function(event) {
-            event.preventDefault();
-            const sender = document.getElementById('modalSugName').value.trim() || 'مجهول الهوية';
-            event.target.reset();
-            closePortalModal('quickSuggestionModal');
-            showToast(`تم استلام رسالتك بنجاح (${sender})، شكراً لمساهمتك!`);
         };
 
         function calculateAverage() {
             const inputs = document.querySelectorAll('.grade-input');
             let sum = 0;
-            inputs.forEach(inp => {
-                const val = Math.min(100, Math.max(0, Number(inp.value) || 0));
-                sum += val;
-            });
+            inputs.forEach(inp => { sum += Math.min(100, Math.max(0, Number(inp.value) || 0)); });
             const avg = (sum / inputs.length).toFixed(1);
             const avgEl = document.getElementById('avgPercentage');
             const gradeEl = document.getElementById('avgGradeText');
             if (avgEl) avgEl.textContent = avg + '%';
-
             let label = 'مقبول';
             if (avg >= 90) label = 'ممتاز';
             else if (avg >= 80) label = 'جيد جداً';
@@ -2028,186 +1047,252 @@ if (window.lucide) lucide.createIcons();
             renderForumPosts();
             window.renderSharedResources();
             renderPermanentAds();
-            renderModeratorsList();
             calculateAverage();
-            recordVisitorEntry('', 'فتح الرابط');
             setTimeout(() => {
-                if (!window.appState.currentStudentName) {
-                    openPortalModal('welcomeStudentModal');
-                }
+                if (!window.appState.currentStudentName) openPortalModal('welcomeStudentModal');
             }, 900);
             if (window.lucide) lucide.createIcons();
         });
     </script>
-    <!-- ======================================================================
-  الصق هذا الكود كاملاً في موقعك قبل وسم </body> مباشرة (بعد السكربت الحالي)
-  ثم استبدل قيم firebaseConfig ببيانات مشروعك
-====================================================================== -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit,
-  updateDoc, doc, increment, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// 1) ضع إعدادات مشروعك هنا (Project settings > Your apps > Web app)
-const firebaseConfig = {
-  apiKey: "AIzaSyBWVBM28pkFE5lBrTnxIpCAGNj8DhwdwYA",
-  authDomain: "baccalaureate-class-2.firebaseapp.com",
-  projectId: "baccalaureate-class-2",
-  appId: "1:535224955678:web:705bdd0088cee059e2cf0f"
-};
+    <!-- =====================================================================
+         السكربت 2: Firebase + لوحة المطور (module) — بعد السكربت الأول
+         ===================================================================== -->
+    <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot,
+      query, orderBy, limit, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const db = getFirestore(initializeApp(firebaseConfig));
-const S = window.appState;
-S.posts = [];
-S.resources = [];
+    const ADMIN_EMAIL = "mohammedpoet461@gmail.com";
+    const app = initializeApp({
+      apiKey: "AIzaSyBWVBM28pkFE5lBrTnxIpCAGNj8DhwdwYA",
+      authDomain: "baccalaureate-class-2.firebaseapp.com",
+      projectId: "baccalaureate-class-2",
+      appId: "1:535224955678:web:705bdd0088cee059e2cf0f"
+    });
+    const db = getFirestore(app), auth = getAuth(app), S = window.appState;
+    const $ = (id) => document.getElementById(id);
+    const toast = (m) => showToast(m);
+    const err = (e) => console.error(e);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const clip = (s, n) => String(s || "").trim().slice(0, n);
+    const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "";
+    const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "الآن";
+    const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ceil(n / 1024) + " KB";
 
-// حماية من حقن الأكواد (XSS): كل نص قادم من المستخدمين يُعقَّم قبل العرض
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    S.posts = []; S.resources = [];
+    const baseAds = S.permanentAds.filter(a => a.locked);
+    let banned = false, isAdmin = false, unsubs = [], unsubSelf = [];
+    let resolveReady; const ready = new Promise(r => resolveReady = r);
+    const uid = () => auth.currentUser?.uid;
 
-// منع الإزعاج: رسالة كل 10 ثوانٍ كحد أدنى لكل متصفح
-function tooFast() {
-  const last = Number(localStorage.getItem("lastSend") || 0);
-  if (Date.now() - last < 10000) { showToast("انتظر ثوانٍ قبل الإرسال مرة أخرى"); return true; }
-  localStorage.setItem("lastSend", Date.now());
-  return false;
-}
-const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "الآن";
-const clip = (s, n) => String(s || "").trim().slice(0, n);
-
-// ---------- المنتدى: مزامنة مباشرة ----------
-onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
-  S.posts = snap.docs.map(d => {
-    const p = d.data();
-    return {
-      id: d.id, author: esc(p.author), subject: esc(p.subject), tag: esc(p.tag),
-      title: esc(p.title), content: esc(p.content), likes: p.likes || 0, time: when(p.createdAt),
-      replies: (p.replies || []).map(r => ({ id: r.id, author: esc(r.author), text: esc(r.text), isBest: !!r.isBest })),
-      _raw: p
+    // ---------- تغليف الكتابة ----------
+    let lastSend = 0;
+    const guard = (fn) => async (...a) => {
+      try {
+        await ready;
+        if (banned) return toast("تم حظرك من النشر في الموقع");
+        if (Date.now() - lastSend < 8000) return toast("انتظر ثوانٍ قبل الإرسال مرة أخرى");
+        lastSend = Date.now();
+        return await fn(...a);
+      } catch (e) { err(e); toast("تعذر الإرسال، تأكد من الاتصال وحاول مجدداً"); }
     };
-  });
-  renderForumPosts();
-});
 
-window.handleNewForumPost = async (e) => {
-  e.preventDefault();
-  if (tooFast()) return;
-  await addDoc(collection(db, "posts"), {
-    author: clip(postAuthor.value, 40), subject: postSubject.value, tag: postTag.value,
-    title: clip(postTitle.value, 120), content: clip(postContent.value, 2000),
-    likes: 0, replies: [], createdAt: serverTimestamp()
-  });
-  e.target.reset(); closeNewPostModal(); switchTab("forum");
-  showToast("تم نشر موضوعك للجميع!");
-};
-
-window.likeForumPost = async (id) => {
-  const liked = JSON.parse(localStorage.getItem("liked") || "[]");
-  if (liked.includes(id)) return showToast("أعجبك هذا الموضوع بالفعل");
-  localStorage.setItem("liked", JSON.stringify([...liked, id]));
-  await updateDoc(doc(db, "posts", id), { likes: increment(1) });
-};
-
-window.addForumReply = async (e, id) => {
-  e.preventDefault();
-  if (tooFast()) return;
-  const f = e.target, post = S.posts.find(p => p.id === id);
-  const text = clip(f.querySelector(".reply-text").value, 800);
-  if (!post || !text) return;
-  const replies = [...(post._raw.replies || []), {
-    id: "r" + Date.now(), author: clip(f.querySelector(".reply-author").value, 40) || "طالب بالدفعة",
-    text, isBest: false
-  }];
-  await updateDoc(doc(db, "posts", id), { replies });
-};
-
-window.toggleBestAnswer = async (postId, replyId) => {
-  const post = S.posts.find(p => p.id === postId);
-  if (!post) return;
-  const replies = (post._raw.replies || []).map(r => r.id === replyId ? { ...r, isBest: !r.isBest } : r);
-  await updateDoc(doc(db, "posts", postId), { replies });
-};
-
-// ---------- المشاركات والروابط ----------
-onSnapshot(query(collection(db, "resources"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
-  S.resources = snap.docs.map(d => {
-    const r = d.data();
-    return { id: d.id, student: esc(r.student), subject: esc(r.subject), title: esc(r.title), notes: esc(r.notes) };
-  });
-  window.renderSharedResources();
-});
-
-async function sendResource(student, subject, title, notes) {
-  if (tooFast()) return false;
-  await addDoc(collection(db, "resources"), {
-    student: clip(student, 40), subject, title: clip(title, 120), notes: clip(notes, 1000),
-    createdAt: serverTimestamp()
-  });
-  return true;
-}
-window.handleResourceSubmit = async (e) => {
-  e.preventDefault();
-  if (await sendResource(resStudentName.value, resSubject.value, resTitle.value, resNotes.value)) {
-    e.target.reset(); showToast("تم نشر مشاركتك للجميع!");
-  }
-};
-window.handleQuickModalResource = async (e) => {
-  e.preventDefault();
-  if (await sendResource(modalResStudent.value, modalResSubject.value, modalResTitle.value, modalResNotes.value)) {
-    e.target.reset(); closePortalModal("quickShareModal"); switchTab("contact"); showToast("تم نشر مشاركتك!");
-  }
-};
-
-// ---------- الاقتراحات (تصل للمشرف فقط، لا يقرؤها الزوار) ----------
-async function sendSuggestion(name, type, message) {
-  if (tooFast()) return false;
-  await addDoc(collection(db, "suggestions"), {
-    name: clip(name, 40) || "مجهول الهوية", type, message: clip(message, 1000), createdAt: serverTimestamp()
-  });
-  return true;
-}
-window.handleSuggestionSubmit = async (e) => {
-  e.preventDefault();
-  const anon = anonCheck.checked;
-  if (await sendSuggestion(anon ? "" : sugName.value, sugType.value, sugMessage.value)) {
-    e.target.reset(); sugNameWrapper.classList.remove("hidden"); showToast("وصلت رسالتك، شكراً لك!");
-  }
-};
-window.handleQuickModalSuggestion = async (e) => {
-  e.preventDefault();
-  if (await sendSuggestion(modalSugName.value, "رسالة سريعة", modalSugMsg.value)) {
-    e.target.reset(); closePortalModal("quickSuggestionModal"); showToast("وصلت رسالتك، شكراً لك!");
-  }
-};
-</script>
-
-<!--
-================ قواعد Firestore (Firestore Database > Rules) ================
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /posts/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.title.size() <= 120
-                    && request.resource.data.content.size() <= 2000;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','replies']);
+    // ---------- الدخول المجهول + الحظر + الزوار ----------
+    onAuthStateChanged(auth, (user) => {
+      unsubs.forEach(u => u()); unsubs = []; unsubSelf.forEach(u => u()); unsubSelf = [];
+      if (!user) { signInAnonymously(auth).catch((e) => { err(e); toast("فعّل الدخول المجهول (Anonymous) من Firebase Authentication"); }); return; }
+      resolveReady();
+      isAdmin = !user.isAnonymous && user.email === ADMIN_EMAIL && user.emailVerified;
+      if (!user.isAnonymous && !isAdmin) { $("loginMsg").textContent = "هذا الحساب ليس حساب المطور"; signOut(auth); return; }
+      unsubSelf.push(onSnapshot(doc(db, "banned", user.uid), (s) => { banned = s.exists(); showBan(); }, err));
+      if (!isAdmin) trackVisitor();
+      setAdminUI();
+    });
+    function showBan() {
+      let o = $("banOverlay");
+      if (banned && !o) document.body.insertAdjacentHTML("beforeend",
+        '<div id="banOverlay" class="fixed inset-0 z-[60] bg-slate-950/95 text-white flex items-center justify-center p-6 text-center"><div><h2 class="text-2xl font-black mb-2">تم حظرك</h2><p class="text-sm text-slate-300">لا يمكنك النشر في بوابة الدفعة. تواصل مع المطور إن كان هذا بالخطأ.</p></div></div>');
+      if (!banned && o) o.remove();
     }
-    match /resources/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.title.size() <= 120
-                    && request.resource.data.notes.size() <= 1000;
+    function trackVisitor() {
+      const send = (first) => setDoc(doc(db, "visitors", uid()), {
+        name: clip(S.currentStudentName, 40) || "زائر", device: detectDeviceType(),
+        lastSeen: serverTimestamp(), ...(first ? { visits: increment(1) } : {})
+      }, { merge: true }).catch(err);
+      send(true);
+      clearInterval(window._hb); window._hb = setInterval(() => send(false), 90000);
     }
-    match /suggestions/{id} {
-      allow create: if request.resource.data.message.size() <= 1000;
-      allow read: if false;   // تقرأها أنت فقط من لوحة Firebase
-    }
-  }
-}
+    const origCheckIn = window.handleStudentCheckIn;
+    window.handleStudentCheckIn = (e) => { origCheckIn(e); if (uid() && !isAdmin) trackVisitor(); };
 
+    // ---------- المنتدى ----------
+    onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(100)), (snap) => {
+      S.posts = snap.docs.map(d => { const p = d.data(); return {
+        id: d.id, author: esc(p.author), subject: esc(p.subject), tag: esc(p.tag), title: esc(p.title),
+        content: esc(p.content), likes: p.likes || 0, time: when(p.createdAt),
+        replies: (p.replies || []).map(r => ({ id: r.id, author: esc(r.author), text: esc(r.text), isBest: !!r.isBest })), _raw: p }; });
+      renderForumPosts();
+    }, err);
+    window.handleNewForumPost = guard(async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, "posts"), { uid: uid(), author: clip($("postAuthor").value, 40), subject: $("postSubject").value,
+        tag: $("postTag").value, title: clip($("postTitle").value, 120), content: clip($("postContent").value, 2000),
+        likes: 0, replies: [], createdAt: serverTimestamp() });
+      e.target.reset(); closeNewPostModal(); switchTab("forum"); toast("تم نشر موضوعك للجميع!");
+    });
+    window.likeForumPost = guard(async (id) => {
+      const liked = JSON.parse(localStorage.getItem("liked") || "[]");
+      if (liked.includes(id)) return toast("أعجبك هذا الموضوع بالفعل");
+      localStorage.setItem("liked", JSON.stringify([...liked, id]));
+      await updateDoc(doc(db, "posts", id), { likes: increment(1) });
+    });
+    window.addForumReply = guard(async (e, id) => {
+      e.preventDefault();
+      const f = e.target, post = S.posts.find(p => p.id === id), text = clip(f.querySelector(".reply-text").value, 800);
+      if (!post || !text) return;
+      await updateDoc(doc(db, "posts", id), { replies: [...(post._raw.replies || []), {
+        id: "r" + Date.now(), uid: uid(), author: clip(f.querySelector(".reply-author").value, 40) || "طالب بالدفعة", text, isBest: false }] });
+    });
+    window.toggleBestAnswer = guard(async (postId, replyId) => {
+      const post = S.posts.find(p => p.id === postId); if (!post) return;
+      await updateDoc(doc(db, "posts", postId), { replies: (post._raw.replies || []).map(r => r.id === replyId ? { ...r, isBest: !r.isBest } : r) });
+    });
+
+    // ---------- المشاركات ----------
+    onSnapshot(query(collection(db, "resources"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
+      S.resources = snap.docs.map(d => { const r = d.data();
+        return { id: d.id, student: esc(r.student), subject: esc(r.subject), title: esc(r.title), notes: esc(r.notes) }; });
+      window.renderSharedResources();
+    }, err);
+    const sendRes = async (s, sub, t, n) => addDoc(collection(db, "resources"), { uid: uid(), student: clip(s, 40),
+      subject: sub, title: clip(t, 120), notes: clip(n, 1000), createdAt: serverTimestamp() });
+    window.handleResourceSubmit = guard(async (e) => { e.preventDefault();
+      await sendRes($("resStudentName").value, $("resSubject").value, $("resTitle").value, $("resNotes").value);
+      e.target.reset(); toast("تم نشر مشاركتك للجميع!"); });
+    window.handleQuickModalResource = guard(async (e) => { e.preventDefault();
+      await sendRes($("modalResStudent").value, $("modalResSubject").value, $("modalResTitle").value, $("modalResNotes").value);
+      e.target.reset(); closePortalModal("quickShareModal"); switchTab("contact"); toast("تم نشر مشاركتك!"); });
+
+    // ---------- الاقتراحات (للمطور فقط) ----------
+    const sendSug = async (name, type, msg) => addDoc(collection(db, "suggestions"), { uid: uid(),
+      name: clip(name, 40) || "مجهول الهوية", type, message: clip(msg, 1000), createdAt: serverTimestamp() });
+    window.handleSuggestionSubmit = guard(async (e) => { e.preventDefault();
+      await sendSug($("anonCheck").checked ? "" : $("sugName").value, $("sugType").value, $("sugMessage").value);
+      e.target.reset(); $("sugNameWrapper").classList.remove("hidden"); toast("وصلت رسالتك، شكراً لك!"); });
+    window.handleQuickModalSuggestion = guard(async (e) => { e.preventDefault();
+      await sendSug($("modalSugName").value, "رسالة سريعة", $("modalSugMsg").value);
+      e.target.reset(); closePortalModal("quickSuggestionModal"); toast("وصلت رسالتك، شكراً لك!"); });
+
+    // ---------- الإعلانات الدائمة ----------
+    onSnapshot(query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(20)), (snap) => {
+      S.permanentAds = [...baseAds, ...snap.docs.map(d => { const a = d.data();
+        return { id: d.id, title: esc(a.title), desc: esc(a.desc), link: safeUrl(a.link), btnText: esc(a.btnText), color: a.color, locked: false }; })];
+      renderPermanentAds();
+    }, err);
+    window.handleCreatePermanentAd = async (e) => { e.preventDefault();
+      try { await addDoc(collection(db, "ads"), { title: clip($("newAdTitle").value, 120), desc: clip($("newAdDesc").value, 300),
+        link: $("newAdLink").value.trim(), btnText: clip($("newAdBtnText").value, 40) || "فتح الرابط", color: $("newAdColor").value, createdAt: serverTimestamp() });
+        e.target.reset(); toast("تم نشر الإعلان للجميع"); } catch (x) { err(x); toast("تعذر النشر"); } };
+    window.deletePermanentAd = async (id) => { await deleteDoc(doc(db, "ads", id)).catch(err); toast("تم حذف الإعلان"); };
+
+    // ---------- ملفات الدفعة ----------
+    $("permanentAdsContainer").insertAdjacentHTML("afterend",
+      '<div id="filesCard" class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm hidden"><h3 class="text-lg font-extrabold mb-4">ملفات وروابط الدفعة</h3><div id="filesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>');
+    let filesData = [];
+    onSnapshot(query(collection(db, "files"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
+      filesData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      $("filesCard").classList.toggle("hidden", !filesData.length);
+      $("filesList").innerHTML = filesData.map(f => `<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-sm">
+        <div class="min-w-0"><b class="block break-words">${esc(f.title)}</b><span class="text-xs text-slate-400">${f.kind === "file" ? kb(f.size) : "رابط"}</span></div>
+        ${f.kind === "link" ? `<a href="${safeUrl(f.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold text-xs shrink-0">فتح</a>`
+          : `<button data-dl="${esc(f.id)}" class="text-blue-600 font-bold text-xs shrink-0">تحميل</button>`}</div>`).join("");
+      renderAdminFiles();
+    }, err);
+    $("filesCard").addEventListener("click", async (e) => {
+      const id = e.target.dataset.dl; if (!id) return;
+      const f = filesData.find(x => x.id === id), s = await getDoc(doc(db, "filedata", id)).catch(err);
+      if (!f || !s?.exists()) return toast("تعذر تحميل الملف");
+      const a = document.createElement("a"); a.href = s.data().data; a.download = f.name || f.title; a.click();
+    });
+
+    // ---------- لوحة المطور (دخول Google) ----------
+    $("devLockScreen").innerHTML = `<p class="text-sm font-bold text-slate-600 dark:text-slate-300">سجّل الدخول بحساب المطور للمتابعة</p>
+      <button id="googleLoginBtn" class="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-extrabold text-sm">تسجيل الدخول بجوجل</button>
+      <p id="loginMsg" class="text-xs text-rose-600 font-bold"></p>`;
+    $("googleLoginBtn").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => toast("تعذر تسجيل الدخول"));
+    window.unlockDevPanel = () => {};
+    const panel = $("devPanelContent");
+    panel.insertAdjacentHTML("beforeend", `<div class="space-y-5 border-t border-slate-200 dark:border-slate-800 pt-4">
+      <div class="flex items-center justify-between"><h4 class="font-extrabold text-sm">أدوات الإدارة</h4>
+        <button data-act="logout" class="text-xs text-rose-600 font-bold">تسجيل الخروج</button></div>
+      <div><h5 class="text-xs font-bold text-slate-500 mb-1">المستخدمون (<span id="admUsersCount">0</span>) — الأخضر متصل الآن</h5><div id="admUsers" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
+      <div><h5 class="text-xs font-bold text-slate-500 mb-1">المواضيع والردود</h5><div id="admPosts" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
+      <div><h5 class="text-xs font-bold text-slate-500 mb-1">المشاركات</h5><div id="admRes" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
+      <div><h5 class="text-xs font-bold text-slate-500 mb-1">الاقتراحات الواردة</h5><div id="admSug" class="space-y-2 max-h-48 overflow-y-auto"></div></div>
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+        <h5 class="text-xs font-bold">إضافة ملف أو رابط للموقع</h5>
+        <input id="fileTitle" placeholder="عنوان الملف" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
+        <input id="fileUrl" type="url" placeholder="رابط خارجي (Google Drive مثلاً) — أو اختر ملفاً صغيراً بالأسفل" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs outline-none">
+        <input id="fileInput" type="file" class="w-full text-xs"><p class="text-[11px] text-slate-400">الملفات المرفوعة حتى 600KB. للأكبر استخدم رابط Drive.</p>
+        <button data-act="addfile" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إضافة</button>
+        <div id="admFiles" class="space-y-2"></div></div></div>`);
+    const row = (h, b) => `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2 text-xs"><div class="min-w-0 break-words">${h}</div><div class="flex gap-2 shrink-0">${b}</div></div>`;
+    const btn = (act, label, a = {}) => `<button data-act="${act}" ${Object.entries(a).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")} class="text-rose-600 font-bold">${label}</button>`;
+    let users = [], bans = new Set();
+    function renderUsers() {
+      $("admUsersCount").textContent = users.length;
+      $("admUsers").innerHTML = users.map(u => { const on = u.lastSeen?.toMillis && Date.now() - u.lastSeen.toMillis() < 150000, b = bans.has(u.id);
+        return row(`<span class="inline-block w-2 h-2 rounded-full ${on ? "bg-emerald-500" : "bg-slate-300"} ml-1"></span><b>${esc(u.name)}</b> — ${esc(u.device)} — زيارات: ${u.visits || 1}<br><span class="text-slate-400">${when(u.lastSeen)}</span>${b ? ' <b class="text-rose-600">(محظور)</b>' : ""}`,
+          b ? btn("unban", "فك الحظر", { id: u.id }) : btn("ban", "حظر", { id: u.id, name: u.name })); }).join("") || "لا يوجد";
+    }
+    function renderAdminFiles() {
+      if ($("admFiles")) $("admFiles").innerHTML = filesData.map(f => row(esc(f.title), btn("del", "حذف", { col: "files", id: f.id }))).join("");
+    }
+    function setAdminUI() {
+      $("devLockScreen").classList.toggle("hidden", isAdmin); panel.classList.toggle("hidden", !isAdmin);
+      const bd = $("activeAdminBadge");
+      if (!isAdmin) { bd.classList.add("hidden"); return; }
+      bd.textContent = "المطور"; bd.classList.remove("hidden"); switchDevSubTab("ads"); renderPermanentAds(); renderAdminFiles();
+      unsubs.push(onSnapshot(query(collection(db, "visitors"), orderBy("lastSeen", "desc"), limit(200)), (s) => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); }, err));
+      unsubs.push(onSnapshot(collection(db, "banned"), (s) => { bans = new Set(s.docs.map(d => d.id)); renderUsers(); }, err));
+      unsubs.push(onSnapshot(collection(db, "posts"), (s) => { $("admPosts").innerHTML = s.docs.map(d => { const p = d.data();
+        const reps = (p.replies || []).map(r => `<div class="mt-1 pr-3 border-r-2 border-slate-300 flex justify-between gap-2"><span>${esc(r.author)}: ${esc(r.text)}</span><span class="shrink-0 flex gap-2">${btn("delreply", "حذف", { id: d.id, rid: r.id })}${r.uid ? btn("ban", "حظر", { id: r.uid, name: r.author }) : ""}</span></div>`).join("");
+        return row(`<b>${esc(p.title)}</b> — ${esc(p.author)}${reps}`, btn("del", "حذف", { col: "posts", id: d.id }) + (p.uid ? btn("ban", "حظر", { id: p.uid, name: p.author }) : "")); }).join("") || "لا يوجد"; }, err));
+      unsubs.push(onSnapshot(collection(db, "resources"), (s) => { $("admRes").innerHTML = s.docs.map(d => { const r = d.data();
+        return row(`<b>${esc(r.title)}</b> — ${esc(r.student)}`, btn("del", "حذف", { col: "resources", id: d.id }) + (r.uid ? btn("ban", "حظر", { id: r.uid, name: r.student }) : "")); }).join("") || "لا يوجد"; }, err));
+      unsubs.push(onSnapshot(query(collection(db, "suggestions"), orderBy("createdAt", "desc"), limit(50)), (s) => { $("admSug").innerHTML = s.docs.map(d => { const m = d.data();
+        return row(`<b>${esc(m.name)}</b> (${esc(m.type)}): ${esc(m.message)}`, btn("del", "حذف", { col: "suggestions", id: d.id }) + (m.uid ? btn("ban", "حظر", { id: m.uid, name: m.name }) : "")); }).join("") || "لا توجد رسائل"; }, err));
+    }
+    panel.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-act]"); if (!b || !isAdmin) return; const d = b.dataset;
+      try {
+        if (d.act === "logout") return signOut(auth);
+        if (d.act === "del" && confirm("تأكيد الحذف؟")) { await deleteDoc(doc(db, d.col, d.id)); if (d.col === "files") await deleteDoc(doc(db, "filedata", d.id)).catch(() => {}); toast("تم الحذف"); }
+        if (d.act === "delreply" && confirm("حذف الرد؟")) { const p = S.posts.find(x => x.id === d.id);
+          await updateDoc(doc(db, "posts", d.id), { replies: (p._raw.replies || []).filter(r => r.id !== d.rid) }); toast("تم حذف الرد"); }
+        if (d.act === "ban" && confirm("حظر " + d.name + " من النشر؟")) { await setDoc(doc(db, "banned", d.id), { name: d.name || "", createdAt: serverTimestamp() }); toast("تم الحظر"); }
+        if (d.act === "unban") { await deleteDoc(doc(db, "banned", d.id)); toast("تم فك الحظر"); }
+        if (d.act === "addfile") {
+          const title = clip($("fileTitle").value, 120), url = $("fileUrl").value.trim(), file = $("fileInput").files[0];
+          if (!title || (!url && !file)) return toast("اكتب عنواناً وأضف رابطاً أو ملفاً");
+          if (file) {
+            if (file.size > 600 * 1024) return toast("الملف أكبر من 600KB، استخدم رابط Drive");
+            const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+            const ref = await addDoc(collection(db, "files"), { kind: "file", title, name: file.name, size: file.size, createdAt: serverTimestamp() });
+            await setDoc(doc(db, "filedata", ref.id), { data });
+          } else await addDoc(collection(db, "files"), { kind: "link", title, url, createdAt: serverTimestamp() });
+          $("fileTitle").value = ""; $("fileUrl").value = ""; $("fileInput").value = ""; toast("تمت الإضافة");
+        }
+      } catch (x) { err(x); toast("تعذر تنفيذ العملية"); }
+    });
+
+    // زر دخول المطور في الفوتر
+    document.querySelector("footer .flex-wrap")?.insertAdjacentHTML("beforeend",
+      '<button onclick="openPortalModal(\'secretDevModal\')" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span>دخول المطور</span></button>');
+    if (window.lucide) lucide.createIcons();
     </script>
-
-
 </body>
 </html>
