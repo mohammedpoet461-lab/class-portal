@@ -1,39 +1,179 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بوابة الدفعة التعليمية - تانية بكالوريا 2027</title>
+<html لغة="ar" دليل="rtl">
+<رأس>
+    <بيانات وصفية مجموعة الأحرف="UTF-8">
+    <بيانات وصفية الاسم="منطقة العرض" محتوى="width=device-width, initial-scale=1.0">
+    <العنوان>بوابة الدفعة التعليمية - تانية بكالوريا 2027</العنوان>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
+    <سكربت>
+        (دالة () {
+            var T = { أبيض: خطأ، أسود: صحيح، أحمر: صحيح، بنفسجي: صحيح }, n = أبيض؛
+            حاول { n = localStorage.getItem('portalTheme') || أبيض; } أمسك (هـ) {}
+            إذا (!(n في T)) n = أبيض؛
+            var h = document.documentElement;
+            حsetAttribute('data-theme'، ن)؛
+            h.classListتبديل(داكن، T[n]);
+        })();
+    </سكربت>
+    <سكربت src="https://cdn.tailwindcss.com"></سكربت>
+    <سكربت>
         tailwind.config = {
-            darkMode: 'class',
-            theme: { extend: { fontFamily: { sans: ['Cairo', 'Tajawal', 'sans-serif'] } } }
+            الوضع الداكن: 'class'،
+            قالب: { امتداد: {
+                عائلة الخط: { بدون: ['القاهرة'، 'تجوال'، 'sans-serif'] },
+                ألوان: (() => {
+                    ثابت sh = [50،100،200،300،400،500،600،700،800،900،950];
+                    ثابت mk = (ص، f) => كائنمن المدخلات(شخريطة(ن => [ن، `rgb(var(--${ص}${f(ن)}) / <alpha-value>)`]));
+                    ثابت ind = {50:50،100:100،200:200،300:300،400:400،500:500،600:700،700:800،800:900،900:950،950:950};
+                    إرجاع { لوح: mk('s'، ن => ن)، أزرق: mk('أ'، ن => ن)، نيلي: mk('أ'، ن => ind[n]), سماوي: mk('أ'، ن => ن) };
+                })()
+            } }
         }
-    </script>
+    </سكربت>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <رابط rel="preconnect" href="https://fonts.googleapis.com">
+    <رابط rel="preconnect" href="https://fonts.gstatic.com" كروس أوريجن>
+    <رابط href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="ورقة الأنماط">
 
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <سكربت src="https://unpkg.com/lucide@latest"></سكربت>
 
-    <style>
-        * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background-color: #f8fafc; color: #0f172a; direction: rtl; }
-        body.dark { background-color: #020617; color: #f1f5f9; }
-        .tab-active {
-            background: linear-gradient(135deg, #2563eb, #4f46e5) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    <نمط>
+        /* ===== الثيمات: أبيض / أسود / أحمر / بنفسجي ===== */
+        :جذر، html[data-theme="أبيض"] {
+  --s50: 248 250 252؛
+  --s100: 241 245 249؛
+  --s200: 226 232 240؛
+  --s300: 203 213 225؛
+  --s400: 148 163 184؛
+  --s500: 100 116 139؛
+  --s600: 71 85 105؛
+  --s700: 51 65 85؛
+  --s800: 30 41 59؛
+  --s900: 15 23 42؛
+  --s950: 2 6 23؛
+  --a50: 239 246 255؛
+  --a100: 219 234 254؛
+  --a200: 191 219 254؛
+  --a300: 147 197 253؛
+  --a400: 96 165 250؛
+  --a500: 59 130 246؛
+  --a600: 37 99 235؛
+  --a700: 29 78 216؛
+  --a800: 30 64 175؛
+  --a900: 30 58 138؛
+  --a950: 23 37 84؛
+  --hero1: #062156; --hero2: #04153a; --hero3: #020817;
+}
+html[data-theme="أسود"] {
+  --s50: 250 250 250؛
+  --s100: 244 244 245؛
+  --s200: 228 228 231؛
+  --s300: 212 212 216؛
+  --s400: 161 161 170؛
+  --s500: 113 113 122؛
+  --s600: 82 82 91؛
+  --s700: 63 63 70؛
+  --s800: 30 30 34؛
+  --s900: 14 14 16؛
+  --s950: 0 0 0؛
+  --a50: 239 246 255؛
+  --a100: 219 234 254؛
+  --a200: 191 219 254؛
+  --a300: 147 197 253؛
+  --a400: 96 165 250؛
+  --a500: 59 130 246؛
+  --a600: 37 99 235؛
+  --a700: 29 78 216؛
+  --a800: 30 64 175؛
+  --a900: 30 58 138؛
+  --a950: 23 37 84؛
+  --hero1: #26262b; --hero2: #121214; --hero3: #000000;
+}
+html[data-theme="أحمر"] {
+  --s50: 253 248 248؛
+  --s100: 250 240 240؛
+  --s200: 240 220 220؛
+  --s300: 222 190 190؛
+  --s400: 170 140 140؛
+  --s500: 125 100 100؛
+  --s600: 95 72 72؛
+  --s700: 70 48 50؛
+  --s800: 48 28 31؛
+  --s900: 28 15 17؛
+  --s950: 14 6 8؛
+  --a50: 254 242 242؛
+  --a100: 254 226 226؛
+  --a200: 254 202 202؛
+  --a300: 252 165 165؛
+  --a400: 248 113 113؛
+  --a500: 239 68 68؛
+  --a600: 220 38 38؛
+  --a700: 185 28 28؛
+  --a800: 153 27 27؛
+  --a900: 127 29 29؛
+  --a950: 69 10 10؛
+  --hero1: #6b1020; --hero2: #420b15; --hero3: #1c0409;
+}
+html[data-theme="أرجواني"] {
+  --s50: 250 248 255؛
+  --s100: 242 238 252؛
+  --s200: 228 220 245؛
+  --s300: 205 195 230؛
+  --s400: 160 148 190;
+  --s500: 120 108 150;
+  --s600: 88 76 115;
+  --s700: 64 52 88;
+  --s800: 44 32 68;
+  --s900: 25 18 44;
+  --s950: 12 8 26;
+  --a50: 245 243 255;
+  --a100: 237 233 254;
+  --a200: 221 214 254;
+  --a300: 196 181 253;
+  --a400: 167 139 250؛
+  --a500: 139 92 246؛
+  --a600: 124 58 237؛
+  --a700: 109 40 217؛
+  --a800: 91 33 182؛
+  --a900: 76 29 149؛
+  --a950: 46 16 101؛
+  --hero1: #43208a; --hero2: #2b1259; --hero3: #130728;
+}
+
+        * { حجم الصندوق: border-box; عائلة الخط: 'القاهرة', system-ui, -apple-system, sans-serif; }
+        html { نظام الألوان: ضوء؛ سلوك التمرير: smooth; }
+        html.داكن { نظام الألوان: dark; }
+        نص الصفحة { هامش: 0؛ لون الخلفية: rgb(var(--s50); لون: rgb(var(--s900); اتجاه: rtl; }
+        html.جسم داكن { لون الخلفية: rgb(var(--s950); لون: rgb(var(--s100)); }
+        html[data-theme="أحمر"] نص الصفحة { صورة الخلفية: تدرج شعاعي(900بكسل 420بكسل في 85% -10%، rgb(var(--a600) / 0.20) شفاف 60%); مرفق الخلفية: ثابت؛ }
+        html[data-theme="أرجواني"] نص الصفحة { صورة الخلفية: تدرج شعاعي(900بكسل 420بكسل في 85% -10%، rgb(var(--a600) / 0.26) شفاف 60%); مرفق الخلفية: ثابت؛ }
+        html[data-theme="أسود"] نص الصفحة { صورة الخلفية: تدرج شعاعي(800بكسل 380بكسل في 85% -10%، rgb(var(--a600) / 0.10) شفاف 60%); مرفق الخلفية: ثابت؛ }
+        ::اختيار { خلفية: rgb(var(--a500) / 0.35); }
+        :التركيز مرئي { مخطط تفصيلي: 2بكسل صلب rgb(var(--a500); إزاحة المخطط التفصيلي: 2بكسل; }
+        ::-webkit-scrollbar { العرض: 10بكسل؛ الارتفاع: 10بكسل; }
+        ::-webkit-scrollbar-thumb { خلفية: rgb(var(--s400) / 0.55); نصف قطر الحدود: 999بكسل؛ حد: 2بكسل صلب شفاف؛ مقطع الخلفية: padding-box; }
+        ::-webkit-scrollbar-track { خلفية: شفاف؛ }
+        .علامة تبويب نشطة {
+            خلفية: تدرج خطي(135درجة، rgb(var(--a600)), rgb(var(--a800))) !مهم؛
+            لون: #ffffff !مهم؛
+            ظل الصندوق: 0 6بكسل 18بكسل rgb(var(--a600) / 0.38);
         }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
-        .fallback-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1.5rem; padding: 1.5rem; }
-        body.dark .fallback-card { background: #0f172a; border-color: #1e293b; }
+        .no-scrollbar::-webkit-scrollbar { عرض: لا شيء؛ }
+        .no-scrollbar { -ms-overflow-style: لا شيء؛ عرض شريط التمرير: لا شيء؛ }
+        @الإطارات الرئيسية fadeIn { من { التعتيم: 0؛ تحويل: ترجمة Y(8بكسل)؛ } ل { التعتيم: 1؛ تحويل: ترجمة Y(0); } }
+        .fade-in { رسوم متحركة: fadeIn 0.25s ease-out forwards; }
+        .بطاقة احتياطية { خلفية: #ffffff; حد: 1بكسل صلب rgb(var(--s200); نصف قطر الحدود: 1.5ريم؛ padding: 1.5rem; box-shadow: 0 1px 2px rgb(var(--s900) / .04), 0 8px 24px -12px rgb(var(--s900) / .12); transition: border-color .2s, box-shadow .2s; }
+        .fallback-card:hover { border-color: rgb(var(--a300)); }
+        html.dark .fallback-card { background: rgb(var(--s900)); border-color: rgb(var(--s800)); box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px -14px rgb(0 0 0 / .6); }
+        html.dark .fallback-card:hover { border-color: rgb(var(--a600) / .7); }
+        header, .fallback-card, button, input, select, textarea { transition: background-color .25s, border-color .25s, color .25s, box-shadow .25s; }
+        .theme-opt { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .55rem .7rem; border-radius: .85rem; font-size: .8rem; font-weight: 800; text-align: right; }
+        .theme-opt:hover { background: rgb(var(--s100)); }
+        html.dark .theme-opt:hover { background: rgb(var(--s800)); }
+        .theme-opt .sw { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 2px solid rgb(var(--s300)); flex-shrink: 0; }
+        .theme-opt.active { background: rgb(var(--a600) / .12); box-shadow: inset 0 0 0 1.5px rgb(var(--a600) / .65); }
+        .theme-opt .chk { margin-right: auto; opacity: 0; color: rgb(var(--a600)); }
+        .theme-opt.active .chk { opacity: 1; }
         .hidden { display: none !important; }
     </style>
 </head>
@@ -64,7 +204,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 sm:h-20">
                 <div onclick="handleSecretLogoTap()" class="flex items-center gap-3 cursor-pointer select-none group">
-                    <div id="headerLogoContainer" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-b from-[#041438] via-[#072663] to-[#02091c] border border-cyan-400/40 flex flex-col items-center justify-center p-1 shadow-lg relative overflow-hidden shrink-0 group-hover:scale-105 transition">
+                    <div id="headerLogoContainer" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-b from-[color:var(--hero1)] via-[color:var(--hero2)] to-[color:var(--hero3)] border border-cyan-400/40 flex flex-col items-center justify-center p-1 shadow-lg relative overflow-hidden shrink-0 group-hover:scale-105 transition">
                         <span class="text-[7px] text-blue-100/90 font-bold tracking-tight leading-none">البكالوريا المصرية</span>
                         <div class="flex items-center gap-0.5 my-0.5">
                             <span class="text-[11px] sm:text-xs font-black text-cyan-300 drop-shadow-[0_1px_4px_rgba(34,211,238,0.6)] leading-none">تانية بكالوريا</span>
@@ -87,9 +227,18 @@
                         <i data-lucide="terminal" class="w-4 h-4"></i>
                         <span>منصة SPRIX</span>
                     </a>
-                    <button onclick="toggleDarkMode()" title="تبديل الوضع الليلي" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-                        <i data-lucide="moon" id="darkIcon" class="w-5 h-5"></i>
-                    </button>
+                    <div class="relative">
+                        <button id="themeBtn" onclick="toggleThemeMenu(event)" title="تغيير الثيم" aria-label="تغيير الثيم" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                            <i data-lucide="palette" class="w-5 h-5"></i>
+                        </button>
+                        <div id="themeMenu" class="hidden absolute left-0 mt-2 w-56 z-50 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-2 space-y-1">
+                            <p class="px-2 pt-1 pb-1.5 text-[11px] font-extrabold text-slate-400">اختر ثيم الموقع</p>
+                            <button class="theme-opt" data-theme-opt="white" onclick="applyTheme('white')"><span class="sw" style="background:#ffffff"></span><span>أبيض</span><i data-lucide="check" class="chk w-4 h-4"></i></button>
+                            <button class="theme-opt" data-theme-opt="black" onclick="applyTheme('black')"><span class="sw" style="background:#0a0a0a"></span><span>أسود</span><i data-lucide="check" class="chk w-4 h-4"></i></button>
+                            <button class="theme-opt" data-theme-opt="red" onclick="applyTheme('red')"><span class="sw" style="background:linear-gradient(135deg,#ef4444,#991b1b)"></span><span>أحمر</span><i data-lucide="check" class="chk w-4 h-4"></i></button>
+                            <button class="theme-opt" data-theme-opt="purple" onclick="applyTheme('purple')"><span class="sw" style="background:linear-gradient(135deg,#8b5cf6,#5b21b6)"></span><span>بنفسجي</span><i data-lucide="check" class="chk w-4 h-4"></i></button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -129,33 +278,33 @@
 
         <!-- القسم 1: الرئيسية -->
         <section id="tab-home" class="tab-section fade-in space-y-8">
-            <div class="bg-gradient-to-bl from-[#062156] via-[#04153a] to-[#020817] border border-cyan-500/25 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div class="bg-gradient-to-bl from-[color:var(--hero1)] via-[color:var(--hero2)] to-[color:var(--hero3)] border border-cyan-500/25 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-6">
                 <div class="relative z-10 flex-grow">
-                    <span class="inline-flex items-center gap-1.5 bg-cyan-400/15 border border-cyan-400/30 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-cyan-200 mb-4">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                    <span فئة="inline-flex items-center gap-1.5 bg-cyan-400/15 border border-cyan-400/30 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-cyan-200 mb-4">
+                        <أنا داتا-لوسايد="تألق" فئة="w-3.5 h-3.5 text-amber-300"></أنا>
                         البكالوريا المصرية • الموقع الرسمي 2027
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-black mb-3 leading-snug">مساحة الدفعة للتواصل، النقاش، ومشاركة المشاريع</h2>
-                    <p class="text-blue-100 text-sm sm:text-base max-w-2xl leading-relaxed mb-6">
-                        شارك أسئلتك وأفكارك في منتدى الدفعة التفاعلي، استعرض المشاريع البرمجية للزملاء، أرسل مشاركاتك واقتراحاتك، وتابع تدريبات منصة SPRIX بكل سهولة.
-                    </p>
-                    <div class="flex flex-wrap gap-3">
-                        <button onclick="switchTab('forum')" class="bg-cyan-400 text-slate-950 hover:bg-cyan-300 px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center gap-2">
-                            <i data-lucide="message-circle" class="w-4 h-4"></i><span>ادخل منتدى النقاش</span>
-                        </button>
-                        <button onclick="openPortalModal('quickShareModal')" class="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
-                            <i data-lucide="send" class="w-4 h-4"></i><span>أرسل مشاركة للدفعة</span>
-                        </button>
-                        <button onclick="openPortalModal('windowsHubModal')" class="bg-slate-950/50 hover:bg-slate-950/70 border border-white/20 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
-                            <i data-lucide="app-window" class="w-4 h-4 text-amber-300"></i><span>جميع نوافذ الموقع</span>
-                        </button>
-                        <a href="https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-extrabold shadow-md transition flex items-center gap-2">
-                            <i data-lucide="users" class="w-4 h-4"></i><span>جروب واتساب الدفعة</span>
-                        </a>
+                    <h2 فئة="text-2xl sm:text-3xl font-black mb-3 leading-snug">مساحة الدفع للتواصل، النقاش، ومشاركة المشاريع</h2>
+                    <ص فئة="text-blue-100 text-sm sm:text-base max-w-2xl leading-relaxed mb-6">
+                        شارك أسئلتك وأفكارك في منتدى الدفع التفاعلي، استعرض مشاريعك للزملاء، أرسل مشاركاتك واقتراحاتك، ثم تدريبات منصة SPRIX بكل سهولة.
+                    </ص>
+                    <div فئة="flex flex-wrap gap-3">
+                        <زر onclick="تبديل علامة التبويب('منتدى')" فئة="bg-cyan-400 text-slate-950 hover:bg-cyan-300 px-5 py-2.5 rounded-xl text-sm font-black shadow-md transition flex items-center gap-2">
+                            <أنا داتا-لوسايد="message-circle" فئة="w-4 h-4"></أنا><span>ادخل صندوقًا للصندوق</span>
+                        </زر>
+                        <زر onclick="openPortalModal('quickShareModal')" فئة="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+                            <أنا داتا-لوسايد="إرسال" فئة="w-4 h-4"></أنا><span>أرسل مشاركة للدفعة</span>
+                        </زر>
+                        <زر onclick="openPortalModal('windowsHubModal')" فئة="bg-slate-950/50 hover:bg-slate-950/70 border border-white/20 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+                            <أنا داتا-لوسايد="app-window" فئة="w-4 h-4 text-amber-300"></أنا><span>جميع نوافذ الموقع</span>
+                        </زر>
+                        <أ href="https://chat.whatsapp.com/LtvpjfiPzZp12mfnFx8mVU" الهدف="_blank" rel="noopener noreferrer" فئة="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-extrabold shadow-md transition flex items-center gap-2">
+                            <أنا داتا-لوسايد="المستخدمون" فئة="w-4 h-4"></أنا><span>جروب دراجات نارية</span>
+                        </أ>
                     </div>
                 </div>
 
-                <div id="heroLogoContainer" class="relative z-10 w-full sm:w-64 h-52 rounded-3xl bg-gradient-to-b from-[#062463] via-[#041640] to-[#010612] border-2 border-cyan-400/40 shadow-2xl flex flex-col items-center justify-center p-4 text-center shrink-0 overflow-hidden select-none">
+                <div id="heroLogoContainer" فئة="relative z-10 w-full sm:w-64 h-52 rounded-3xl bg-gradient-to-b from-[color:var(--hero1)] via-[color:var(--hero2)] to-[color:var(--hero3)] border-2 border-cyan-400/40 shadow-2xl flex flex-col items-center justify-center p-4 text-center shrink-0 overflow-hidden select-none">
                     <span class="text-xs text-blue-100 font-bold tracking-wide mb-1">البكالوريا المصرية</span>
                     <div class="relative my-1">
                         <span class="absolute -top-3 left-1 bg-blue-500/30 border border-cyan-300/40 text-white text-[11px] font-black px-2 py-0.5 rounded-md rotate-[-6deg]">2027</span>
@@ -277,68 +426,68 @@
                     <div>
                         <h2 class="text-xl font-black flex items-center gap-2">
                             <i data-lucide="messages-square" class="w-6 h-6 text-blue-600"></i>
-                            منتدى نقاش الدفعة التفاعلي
+                            منتدى نقاش الدفعة التفاعلية
                         </h2>
-                        <p class="text-xs text-slate-500 mt-1">اطرح سؤالك، شارك فكرتك، وساعد زملاءك في الوصول لأفضل إجابة</p>
+                        <ص فئة="text-xs text-slate-500 mt-1">اطرح سؤالك، شارك ببساطتك، وساعد زملاءك في الوصول إلى الإجابة</ص>
                     </div>
-                    <button onclick="openNewPostModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition flex items-center gap-2 self-start">
-                        <i data-lucide="plus" class="w-4 h-4"></i><span>موضوع أو سؤال جديد</span>
-                    </button>
+                    <زر onclick="فتح نافذة منبثقة جديدة()" فئة="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition flex items-center gap-2 self-start">
+                        <أنا داتا-لوسايد="زائد" فئة="w-4 h-4"></أنا><span>موضوع أو سؤال جديد</span>
+                    </زر>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="md:col-span-2 relative">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5"></i>
-                        <input type="text" id="forumSearchInput" oninput="renderForumPosts()" placeholder="ابحث في الأسئلة والمواضيع..." class="w-full bg-slate-100 dark:bg-slate-800 border-0 rounded-xl pr-10 pl-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                <div فئة="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div فئة="md:col-span-2 relative">
+                        <أنا داتا-لوسايد="بحث" فئة="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5"></أنا>
+                        <إدخال نوع="نص" id="forumSearchInput" oninput="عرض منشورات المنتدى()" عنصر نائب="ابحث في الأسئلة والمواضيع..." فئة="w-full bg-slate-100 dark:bg-slate-800 border-0 rounded-xl pr-10 pl-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
-                    <select id="forumSubjectFilter" onchange="renderForumPosts()" class="bg-slate-100 dark:bg-slate-800 border-0 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="all">جميع الأقسام</option>
-                        <option value="عام">نقاش عام</option>
-                        <option value="سؤال">استفسارات وأسئلة</option>
-                        <option value="مشروع">برمجة ومشاريع</option>
-                        <option value="إعلان">إعلانات وتنبيهات</option>
-                    </select>
+                    <حدد id="forumSubjectFilter" onchange="عرض منشورات المنتدى()" فئة="bg-slate-100 dark:bg-slate-800 border-0 rounded-xl px-4 py-2.5 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none">
+                        <خيار قيمة="الكل">مرفق</خيار>
+                        <خيار قيمة="العام">رسم عام</خيار>
+                        <خيار قيمة="إعلان">استشارات وأسئلة</خيار>
+                        <خيار قيمة="هم">الأرضيات والملابس</خيار>
+                        <خيار قيمة="إعلان">إعلان الخوذات</خيار>
+                    </حدد>
                 </div>
             </div>
-            <div id="forumPostsList" class="space-y-4"></div>
-        </section>
+            <div id="forumPostsList" فئة="space-y-4"></div>
+        </قسم>
 
-        <!-- القسم 4: الإرسال والتواصل -->
-        <section id="tab-contact" class="tab-section hidden fade-in space-y-8">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
-                    <div class="flex items-center gap-3 mb-5">
-                        <div class="w-11 h-11 rounded-2xl bg-blue-600/10 text-blue-600 flex items-center justify-center">
-                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+        <!-- القسم الرابع: التواصل والتواصل -->
+        <قسم id="tab-contact" فئة="tab-section hidden fade-in space-y-8">
+            <div فئة="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div فئة="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                    <div فئة="flex items-center gap-3 mb-5">
+                        <div فئة="w-11 h-11 rounded-2xl bg-blue-600/10 text-blue-600 flex items-center justify-center">
+                            <أنا داتا-لوسايد="upload-cloud" فئة="عرض 6 ارتفاع 6"></أنا>
                         </div>
                         <div>
-                            <h3 class="text-lg font-extrabold">إرسال مشاركة أو رابط للدفعة</h3>
-                            <p class="text-xs text-slate-500">تُضاف مشاركتك مباشرة إلى قائمة مشاركات الدفعة باسمك</p>
+                            <h3 فئة="text-lg font-extrabold">إرسال مشاركة أو رابط للدفعة</h3>
+                            <ص فئة="text-xs text-slate-500">تُضاف مشاركتك مباشرة إلى قائمة المشاركات الدفعة باسمك</ص>
                         </div>
                     </div>
-                    <form onsubmit="handleResourceSubmit(event)" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <نموذج onsubmit="handleResourceSubmit(حدث)" فئة="space-y-4">
+                        <div فئة="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold mb-1.5">اسم الطالب</label>
-                                <input type="text" id="resStudentName" required placeholder="مثال: أحمد محمد" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                                <تسمية فئة="block text-xs font-bold mb-1.5"اسم الطالب</تسمية>
+                                <إدخال نوع="نص" id="resStudentName" مطلوب عنصر نائب="شخص: أحمد محمد" فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold mb-1.5">نوع المشاركة</label>
-                                <select id="resSubject" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="مشروع برمجي">مشروع برمجي</option>
-                                    <option value="ملف مفيد">ملف أو رابط مفيد</option>
-                                    <option value="أداة وموقع">أداة أو موقع تعليمي</option>
-                                    <option value="مشاركة عامة">مشاركة عامة</option>
-                                </select>
+                                <تسمية فئة="block text-xs font-bold mb-1.5">ضربة كهربائية</تسمية>
+                                <حدد id="resSubject" فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                                    <خيار قيمة="اختر لي">قناع وركي</خيار>
+                                    <خيار قيمة="الجنسية الجنسية">ملف أو رابط مفيد</خيار>
+                                    <خيار قيمة="العنصر والمعيار">أداة أو موقع تعليمي</خيار>
+                                    <خيار قيمة="مشاركة عامة">تجربة عامة</خيار>
+                                </حدد>
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1.5">عنوان المشاركة</label>
-                            <input type="text" id="resTitle" required placeholder="مثال: تطبيق تنظيم الوقت أو رابط مشروع" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <تسمية فئة="block text-xs font-bold mb-1.5"> لوحة الإعلانات</تسمية>
+                            <إدخال نوع="نص" id="resTitle" مطلوب عنصر نائب="مثال: تطبيق تنظيم الوقت أو ربط المشروع" فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1.5">الرابط أو التفاصيل</label>
-                            <textarea id="resNotes" rows="3" required placeholder="ضع رابط Google Drive أو رابط المشروع أو وصفاً للمشاركة..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            <تسمية فئة="block text-xs font-bold mb-1.5">الرابط أو التفاصيل</تسمية>
+                            <منطقة نصية id="resNotes" صفوف="3" مطلوب عنصر نائب="ضع رابط Google Drive أو رابط المشروع أو وصفاً للمشاركة..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                         </div>
                         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm shadow transition flex items-center justify-center gap-2">
                             <i data-lucide="send" class="w-4 h-4"></i><span>نشر المشاركة للدفعة</span>
@@ -356,87 +505,87 @@
                             <p class="text-xs text-slate-500">أرسل اقتراحاً لتطوير الموقع أو تواصل مع مسؤولي الدفعة</p>
                         </div>
                     </div>
-                    <form onsubmit="handleSuggestionSubmit(event)" class="space-y-4">
-                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl">
-                            <span class="text-xs font-bold">إرسال كمجهول الهوية</span>
-                            <input type="checkbox" id="anonCheck" onchange="toggleAnonInput()" class="w-4 h-4 accent-blue-600 rounded">
+                    <نموذج onsubmit="handleSuggestionSubmit(حدث)" فئة="space-y-4">
+                        <div فئة="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl">
+                            <span فئة="text-xs font-bold">إرسال كمجهول الجبن</span>
+                            <إدخال نوع="مربع اختيار" id="anonCheck" onchange="toggleAnonInput()" فئة="w-4 h-4 accent-blue-600 rounded">
                         </div>
                         <div id="sugNameWrapper">
-                            <label class="block text-xs font-bold mb-1.5">اسمك (اختياري)</label>
-                            <input type="text" id="sugName" placeholder="اكتب اسمك هنا..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                            <تسمية فئة="block text-xs font-bold mb-1.5"اسمك (الرفي)</تسمية>
+                            <إدخال نوع="نص" id="sugName" عنصر نائب="اكتب اسمك هنا..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1.5">نوع الرسالة</label>
-                            <select id="sugType" class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
-                                <option value="اقتراح تطوير">اقتراح ميزة جديدة للموقع</option>
-                                <option value="إبلاغ عن مشكلة">الإبلاغ عن رابط معطل أو خطأ</option>
-                                <option value="رسالة للمطور">رسالة مباشرة لفريق التطوير</option>
-                            </select>
+                            <تسمية فئة="block text-xs font-bold mb-1.5"> درع</تسمية>
+                            <حدد id="sugType" فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                <خيار قيمة="اقتراح">اقتراح غرض محدد للموقع</خيار>
+                                <خيار قيمة="إباير عن عدد">الإبلاغ عن الرابط معطل أو خطأ</خيار>
+                                <خيار قيمة="توصيل المسرع"> رسالة مباشرة لفريق التطوير </خيار>
+                            </حدد>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1.5">نص الرسالة</label>
-                            <textarea id="sugMessage" rows="3" required placeholder="اكتب اقتراحك أو استفسارك بكل وضوح..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                            <تسمية فئة="block text-xs font-bold mb-1.5">نص دكتور</تسمية>
+                            <منطقة نصية id="sugMessage" صفوف="3" مطلوب عنصر نائب="اكتب مركبك أو استفسارك بكل وضوح..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500"></منطقة نصية>
                         </div>
-                        <button type="submit" class="w-full bg-slate-900 dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 text-white py-3 rounded-xl font-bold text-sm shadow transition flex items-center justify-center gap-2">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>إرسال الرسالة الآن</span>
-                        </button>
-                    </form>
+                        <زر نوع="إرسال" فئة="w-full bg-slate-900 dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 text-white py-3 rounded-xl font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <أنا داتا-لوسايد="check-circle-2" فئة="w-4 h-4"></أنا><span>إحساس بالحرارة الآن</span>
+                        </زر>
+                    </نموذج>
                 </div>
             </div>
 
-            <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
-                <h3 class="text-lg font-extrabold mb-4 flex items-center gap-2">
-                    <i data-lucide="folder-heart" class="w-5 h-5 text-rose-500"></i>
-                    أحدث المشاركات والروابط المرسلة من الطلاب
+            <div فئة="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                <h3 فئة="text-lg font-extrabold mb-4 flex items-center gap-2">
+                    <أنا داتا-لوسايد="folder-heart" فئة="w-5 h-5 text-rose-500"></أنا>
+                    أحدث المشاركات والروابط المرسلة من الطالب
                 </h3>
-                <div id="sharedResourcesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                <div id="sharedResourcesList" فئة="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
-        </section>
+        </قسم>
 
-        <!-- القسم 5: الأدوات -->
-        <section id="tab-tools" class="tab-section hidden fade-in space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
-                    <h3 class="text-lg font-extrabold mb-1 flex items-center gap-2">
-                        <i data-lucide="calculator" class="w-5 h-5 text-blue-600"></i>
-                        حاسبة النسبة المئوية والتقدير
+        <!-- القسم 5:الأدوات -->
+        <قسم id="tab-tools" فئة="tab-section hidden fade-in space-y-6">
+            <div فئة="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div فئة="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                    <h3 فئة="text-lg font-extrabold mb-1 flex items-center gap-2">
+                        <أنا داتا-لوسايد="آلة حاسبة" فئة="w-5 h-5 text-blue-600"></أنا>
+                        حاسبة الاختلاف
                     </h3>
-                    <p class="text-xs text-slate-500 mb-5">أدخل درجاتك التجريبية لحساب نسبتك المئوية وتقديرك العام فوراً</p>
-                    <div class="space-y-3" id="gradesInputs">
-                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 1</label><input type="number" min="0" max="100" value="92" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
-                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 2</label><input type="number" min="0" max="100" value="88" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
-                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 3</label><input type="number" min="0" max="100" value="96" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
-                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 4</label><input type="number" min="0" max="100" value="90" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
-                        <div class="flex items-center justify-between gap-3"><label class="text-sm font-bold w-28">الاختبار 5</label><input type="number" min="0" max="100" value="94" oninput="calculateAverage()" class="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                    <ص فئة="text-xs text-slate-500 mb-5">أدخل إلى حسابك التجريبي الخاص ونسبتك وتقديرك العام فوراً</ص>
+                    <div فئة="space-y-3" id="gradesInputs">
+                        <div فئة="flex items-center justify-between gap-3"><تسمية فئة="text-sm font-bold w-28">العلامة 1</تسمية><إدخال نوع="رقم" دقيقة="0" أقصى="100" قيمة="92" oninput="حساب المتوسط()" فئة="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div فئة="flex items-center justify-between gap-3"><تسمية فئة="text-sm font-bold w-28">المركز 2</تسمية><إدخال نوع="رقم" دقيقة="0" أقصى="100" قيمة="88" oninput="حساب المتوسط()" فئة="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div فئة="flex items-center justify-between gap-3"><تسمية فئة="text-sm font-bold w-28">العلامة 3</تسمية><إدخال نوع="رقم" دقيقة="0" أقصى="100" قيمة="96" oninput="حساب المتوسط()" فئة="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div فئة="flex items-center justify-between gap-3"><تسمية فئة="text-sm font-bold w-28">التخصص 4</تسمية><إدخال نوع="رقم" دقيقة="0" أقصى="100" قيمة="90" oninput="حساب المتوسط()" فئة="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
+                        <div فئة="flex items-center justify-between gap-3"><تسمية فئة="text-sm font-bold w-28">المصدر 5</تسمية><إدخال نوع="رقم" دقيقة="0" أقصى="100" قيمة="94" oninput="حساب المتوسط()" فئة="grade-input flex-grow bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold text-center outline-none"></div>
                     </div>
-                    <div class="mt-6 p-4 rounded-2xl bg-gradient-to-l from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                    <div فئة="mt-6 p-4 rounded-2xl bg-gradient-to-l from-blue-600 to-indigo-600 text-white flex items-center justify-between">
                         <div>
-                            <span class="text-xs text-blue-100 block">النسبة المئوية المتوقعة</span>
-                            <span id="avgPercentage" class="text-2xl font-black">92.0%</span>
+                            <span فئة="text-xs text-blue-100 block">النسبة لحساب</span>
+                            <span id="avgPercentage" فئة="text-2xl font-black">92.0%</span>
                         </div>
-                        <span id="avgGradeText" class="bg-white/20 px-4 py-1.5 rounded-xl text-sm font-extrabold">ممتاز</span>
+                        <span id="avgGradeText" فئة="bg-white/20 px-4 py-1.5 rounded-xl text-sm font-extrabold">ممغاز</span>
                     </div>
                 </div>
 
-                <div class="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
-                    <h3 class="text-lg font-extrabold mb-1 flex items-center gap-2">
-                        <i data-lucide="keyboard" class="w-5 h-5 text-emerald-600"></i>
+                <div فئة="fallback-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                    <h3 فئة="text-lg font-extrabold mb-1 flex items-center gap-2">
+                        <أنا داتا-لوسايد="لوحة المفاتيح" فئة="w-5 h-5 text-emerald-600"></أنا>
                         اختصارات مفيدة للعمل على الحاسوب
                     </h3>
-                    <p class="text-xs text-slate-500 mb-5">اختصارات سريعة تسهل عليك الكتابة والبرمجة وتنظيم الملفات</p>
-                    <div class="space-y-2.5 text-xs">
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">نسخ النص أو الملف المحدد</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + C</kbd></div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">لصق المحتوى المنسوخ</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + V</kbd></div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">التراجع عن آخر خطوة</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + Z</kbd></div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">البحث السريع داخل الصفحة أو الملف</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + F</kbd></div>
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="font-bold">التبديل السريع بين النوافذ المفتوحة</span><kbd class="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Alt + Tab</kbd></div>
+                    <ص فئة="text-xs text-slate-500 mb-5">اختصارات سريعة تسهل عليك الكتابة والبرمجة وتنظيم الملفات</ص>
+                    <div فئة="space-y-2.5 text-xs">
+                        <div فئة="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span فئة="font-bold">نسخة النص أو الملف البحثي</span><kbd فئة="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + C</kbd></div>
+                        <div فئة="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span فئة="font-bold">لصق صور المنسوخ</span><kbd فئة="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + V</kbd></div>
+                        <div فئة="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span فئة="font-bold">التراجع عن آخر خطوة</span><kbd فئة="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + Z</kbd></div>
+                        <div فئة="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span فئة="font-bold">البحث السريع داخل الصفحة أو الملف</span><kbd فئة="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Ctrl + F</kbd></div>
+                        <div فئة="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span فئة="font-bold">التبديل السريع بين النوافذ المفتوحة</span><kbd فئة="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold">Alt + Tab</kbd></div>
                     </div>
                 </div>
             </div>
-        </section>
-    </main>
+        </قسم>
+    </رئيسي>
 
-    <!-- ===================== النوافذ ===================== -->
+    <!-- =================================> -->
 
     <!-- 1. موضوع جديد -->
     <div id="newPostModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -562,70 +711,70 @@
     <div id="quickSuggestionModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-lg font-black flex items-center gap-2"><i data-lucide="message-circle" class="w-5 h-5 text-amber-500"></i><span>نافذة الاقتراحات والتواصل</span></h3>
-                <button onclick="closePortalModal('quickSuggestionModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <h3 فئة="text-lg font-black flex items-center gap-2"><أنا داتا-لوسايد="message-circle" فئة="w-5 h-5 text-amber-500"></أنا><span>نافذة احتياجات والتواصل</span></h3>
+                <زر onclick="إغلاق نافذة البوابة('quickSuggestionModal')" فئة="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><أنا داتا-لوسايد="x" فئة="عرض 5 ارتفاع 5"></أنا></زر>
             </div>
-            <form onsubmit="handleQuickModalSuggestion(event)" class="space-y-4">
+            <نموذج onsubmit="handleQuickModalSuggestion(حدث)" فئة="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold mb-1">اسمك (اتركه فارغاً للإرسال كمجهول)</label>
-                    <input type="text" id="modalSugName" placeholder="اختياري..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+                    <تسمية فئة="block text-xs font-bold mb-1">اسمك (اتركه كاملاً للإرسال كمجهول)</تسمية>
+                    <إدخال نوع="نص" id="modalSugName" عنصر نائب="تفضلي..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">رسالتك أو اقتراحك</label>
-                    <textarea id="modalSugMsg" rows="4" required placeholder="اكتب رسالتك هنا وسنقوم بمراجعتها..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none"></textarea>
+                    <تسمية فئة="block text-xs font-bold mb-1">إرسالتك أو إرسالك</تسمية>
+                    <منطقة نصية id="modalSugMsg" صفوف="4" مطلوب عنصر نائب="اكتب رسالتك هنا وسنقوم بمراجعتها..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm outline-none"></منطقة نصية>
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closePortalModal('quickSuggestionModal')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">إغلاق</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-600">إرسال الرسالة</button>
+                <div فئة="flex justify-end gap-2 pt-2">
+                    <زر نوع="زر" onclick="إغلاق نافذة البوابة('quickSuggestionModal')" فئة="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800"> إضافة</زر>
+                    <زر نوع="إرسال" فئة="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-600">إحساس بالحرارة</زر>
                 </div>
-            </form>
+            </نموذج>
         </div>
     </div>
 
     <!-- 5. الميثاق -->
-    <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-lg font-black flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-purple-600"></i><span>ميثاق وقواعد بوابة الدفعة</span></h3>
-                <button onclick="closePortalModal('rulesModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div id="rulesModal" فئة="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div فئة="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in">
+            <div فئة="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h3 فئة="text-lg font-black flex items-center gap-2"><أنا داتا-لوسايد="shield-check" فئة="w-5 h-5 text-purple-600"></أنا><span>ميثاق وقواعد بوابة الدفع</span></h3>
+                <زر onclick="إغلاق نافذة البوابة('rulesModal')" فئة="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><أنا داتا-لوسايد="x" فئة="عرض 5 ارتفاع 5"></أنا></زر>
             </div>
-            <ul class="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>الاحترام المتبادل بين جميع طلاب الدفعة في المنتدى والتعليقات.</span></li>
-                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>التأكد من صحة الروابط والمشاريع قبل نشرها في قسم المشاركات.</span></li>
-                <li class="flex items-start gap-2"><span class="text-emerald-600 font-black">✓</span><span>تمييز أفضل إجابة في الأسئلة لمساعدة باقي الزملاء في الوصول للحل بسرعة.</span></li>
+            <ul فئة="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+                <li فئة="flex items-start gap-2"><span فئة="text-emerald-600 font-black">✓</span><span>الاحترام المتبادل بين جميع طلاب الدفعة في المنتدى والتعليقات.</span></li>
+                <li فئة="flex items-start gap-2"><span فئة="text-emerald-600 font-black">✓</span><span>التأكد من صحة الروابط والمشاريع قبل نشرها في قسم المشاركات.</span></li>
+                <li فئة="flex items-start gap-2"><span فئة="text-emerald-600 font-black">✓</span><span> التمييز أفضل إجابة في الأسئلة لمساعدة باقي الزملاء في الوصول للحل بسرعة.</span></li>
             </ul>
-            <button onclick="closePortalModal('rulesModal')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white">فهمت ذلك</button>
+            <زر onclick="إغلاق نافذة البوابة('rulesModal')" فئة="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-800 text-white">فهمت ذلك</زر>
         </div>
     </div>
 
-    <!-- 6. الترحيب -->
-    <div id="welcomeStudentModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl fade-in text-center">
-            <div id="welcomeLogoContainer" class="w-44 h-32 rounded-2xl bg-gradient-to-b from-[#062463] via-[#041640] to-[#010612] border border-cyan-400/40 shadow-lg flex flex-col items-center justify-center p-3 mx-auto mb-4 relative overflow-hidden">
-                <span class="text-[10px] text-blue-100 font-bold">البكالوريا المصرية</span>
-                <span class="text-[10px] font-black text-white bg-blue-500/30 px-1.5 rounded mt-0.5">2027</span>
-                <div class="text-xl font-black text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.6)] leading-tight">تانية بكالوريا</div>
-                <span class="mt-1.5 bg-[#e8d5b5] text-[#051b47] text-[10px] font-black px-2.5 py-0.5 rounded-sm">الموقع الرسمي</span>
+    <!-- 6. رابحة -->
+    <div id="welcomeStudentModal" فئة="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div فئة="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl fade-in text-center">
+            <div id="welcomeLogoContainer" فئة="w-44 h-32 rounded-2xl bg-gradient-to-b from-[color:var(--hero1)] via-[color:var(--hero2)] to-[color:var(--hero3)] border border-cyan-400/40 shadow-lg flex flex-col items-center justify-center p-3 mx-auto mb-4 relative overflow-hidden">
+                <span فئة="text-[10px] text-blue-100 font-bold">البكال الشرقي المصري</span>
+                <span فئة="text-[10px] font-black text-white bg-blue-500/30 px-1.5 rounded mt-0.5">2027</span>
+                <div فئة="text-xl font-black text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.6)] leading-tight">تانية بالمنزل</div>
+                <span فئة="mt-1.5 bg-[#e8d5b5] text-[#051b47] text-[10px] font-black px-2.5 py-0.5 rounded-sm">الأرض الرسمية</span>
             </div>
-            <h3 class="text-xl font-black mb-1">أهلاً بك في بوابة تانية بكالوريا 2027</h3>
-            <p class="text-xs text-slate-500 mb-5">أدخل اسمك الثنائي لمرة واحدة لتخصيص تجربتك في المنتدى والمشاركات</p>
-            <form onsubmit="handleStudentCheckIn(event)" class="space-y-3 text-right">
-                <input type="text" id="welcomeStudentNameInput" required placeholder="اكتب اسمك هنا (مثال: أحمد علي)..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 text-center">
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-extrabold text-sm shadow-lg transition">دخول إلى بوابة الدفعة</button>
-            </form>
+            <h3 فئة="text-xl font-black mb-1">أهلاً بك في بوابة تانية بكالوريا 2027</h3>
+            <ص فئة="text-xs text-slate-500 mb-5">أدخل اسمك الثنائي لمرة واحدة لتخصيص تجربتك في المنتدى والمشاركات</ص>
+            <نموذج onsubmit="handleStudentCheckIn(حدث)" فئة="space-y-3 text-right">
+                <إدخال نوع="نص" id="welcomeStudentNameInput" مطلوب عنصر نائب="اكتب اسمك هنا (مثال: أحمد علي)..." فئة="w-full bg-slate-100 dark:bg-slate-800 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 text-center">
+                <زر نوع="إرسال" فئة="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-extrabold text-sm shadow-lg transition"> الدخول إلى بوابة الدفعة </زر>
+            </نموذج>
         </div>
     </div>
 
     <!-- 7. لوحة المطور -->
-    <div id="secretDevModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-6 h-6"></i></div>
+    <div id="secretDevModal" فئة="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div فئة="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+            <div فئة="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div فئة="flex items-center gap-3">
+                    <div فئة="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center"><أنا داتا-لوسايد="shield-alert" فئة="عرض 6 ارتفاع 6"></أنا></div>
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-xl font-black">لوحة تحكم المطور</h3>
-                            <span id="activeAdminBadge" class="hidden bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full"></span>
+                        <div فئة="flex items-center gap-2">
+                            <h3 فئة="text-xl font-black"> لوحة مفاتيح الموظفين</h3>
+                            <span id="activeAdminBadge" فئة="hidden bg-amber-400 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full"></span>
                         </div>
                         <p class="text-xs text-slate-500">إدارة الشعار، الإعلانات، الملفات، المستخدمين، والمحتوى</p>
                     </div>
@@ -672,13 +821,13 @@
                                 <input type="text" id="newAdTitle" required placeholder="مثال: موعد تسليم أبحاث البرمجة" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold mb-1">لون خلفية الإعلان</label>
-                                <select id="newAdColor" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold outline-none">
-                                    <option value="blue">أزرق ملكي</option>
-                                    <option value="emerald">أخضر زمردي</option>
-                                    <option value="amber">ذهبي / برتقالي</option>
-                                    <option value="purple">بنفسجي</option>
-                                </select>
+                                <تسمية فئة="block text-xs font-bold mb-1"> لون الإعلان خلفية </تسمية>
+                                <حدد id="newAdColor" فئة="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold outline-none">
+                                    <خيار قيمة="أزرق"> درع ملكي</خيار>
+                                    <خيار قيمة="زمرد"أخضر زمردي</خيار>
+                                    <خيار قيمة="كهرماني">ذهبي /جسم</خيار>
+                                    <خيار قيمة="أرجواني">بنفسجي</خيار>
+                                </حدد>
                             </div>
                         </div>
                         <div>
@@ -903,14 +1052,39 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function toggleDarkMode() {
-            document.body.classList.toggle('dark');
-            document.documentElement.classList.toggle('dark');
-            const isDark = document.body.classList.contains('dark');
-            const icon = document.getElementById('darkIcon');
-            if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        const THEMES = { white: false, black: true, red: true, purple: true };
+        const THEME_BAR = { white: '#f8fafc', black: '#000000', red: '#1c0409', purple: '#130728' };
+
+        function applyTheme(name) {
+            if (!(name in THEMES)) name = 'white';
+            const root = document.documentElement;
+            root.setAttribute('data-theme', name);
+            root.classList.toggle('dark', THEMES[name]);
+            document.body.classList.toggle('dark', THEMES[name]);
+            try { localStorage.setItem('portalTheme', name); } catch (e) {}
+            document.querySelectorAll('[data-theme-opt]').forEach(b => b.classList.toggle('active', b.dataset.themeOpt === name));
+            let m = document.querySelector('meta[name="theme-color"]');
+            if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+            m.content = THEME_BAR[name];
+            const menu = document.getElementById('themeMenu');
+            if (menu) menu.classList.add('hidden');
             if (window.lucide) lucide.createIcons();
         }
+
+        function toggleThemeMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('themeMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function toggleDarkMode() {
+            applyTheme(document.documentElement.classList.contains('dark') ? 'white' : 'black');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('themeMenu');
+            if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) menu.classList.add('hidden');
+        });
 
         function openNewPostModal() {
             document.getElementById('newPostModal').classList.remove('hidden');
@@ -1044,6 +1218,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(document.documentElement.getAttribute('data-theme') || 'white');
             renderForumPosts();
             window.renderSharedResources();
             renderPermanentAds();
@@ -1222,7 +1397,7 @@
     $("devLockScreen").innerHTML = `<p class="text-sm font-bold text-slate-600 dark:text-slate-300">سجّل الدخول بحساب المطور للمتابعة</p>
       <button id="googleLoginBtn" class="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-extrabold text-sm">تسجيل الدخول بجوجل</button>
       <p id="loginMsg" class="text-xs text-rose-600 font-bold"></p>`;
-    $("googleLoginBtn").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => toast("تعذر تسجيل الدخول"));
+    $("googleLoginBtn").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { console.error(e); toast("خطأ: " + e.code); });
     window.unlockDevPanel = () => {};
     const panel = $("devPanelContent");
     panel.insertAdjacentHTML("beforeend", `<div class="space-y-5 border-t border-slate-200 dark:border-slate-800 pt-4">
@@ -1269,30 +1444,31 @@
     panel.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-act]"); if (!b || !isAdmin) return; const d = b.dataset;
       try {
-        if (d.act === "logout") return signOut(auth);
-        if (d.act === "del" && confirm("تأكيد الحذف؟")) { await deleteDoc(doc(db, d.col, d.id)); if (d.col === "files") await deleteDoc(doc(db, "filedata", d.id)).catch(() => {}); toast("تم الحذف"); }
-        if (d.act === "delreply" && confirm("حذف الرد؟")) { const p = S.posts.find(x => x.id === d.id);
-          await updateDoc(doc(db, "posts", d.id), { replies: (p._raw.replies || []).filter(r => r.id !== d.rid) }); toast("تم حذف الرد"); }
-        if (d.act === "ban" && confirm("حظر " + d.name + " من النشر؟")) { await setDoc(doc(db, "banned", d.id), { name: d.name || "", createdAt: serverTimestamp() }); toast("تم الحظر"); }
-        if (d.act === "unban") { await deleteDoc(doc(db, "banned", d.id)); toast("تم فك الحظر"); }
-        if (d.act === "addfile") {
-          const title = clip($("fileTitle").value, 120), url = $("fileUrl").value.trim(), file = $("fileInput").files[0];
-          if (!title || (!url && !file)) return toast("اكتب عنواناً وأضف رابطاً أو ملفاً");
-          if (file) {
-            if (file.size > 600 * 1024) return toast("الملف أكبر من 600KB، استخدم رابط Drive");
-            const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
-            const ref = await addDoc(collection(db, "files"), { kind: "file", title, name: file.name, size: file.size, createdAt: serverTimestamp() });
-            await setDoc(doc(db, "filedata", ref.id), { data });
-          } else await addDoc(collection(db, "files"), { kind: "link", title, url, createdAt: serverTimestamp() });
-          $("fileTitle").value = ""; $("fileUrl").value = ""; $("fileInput").value = ""; toast("تمت الإضافة");
+        إذا (d.act === "تسجيل الخروج") إرجاع تسجيل الخروج(auth)؛
+        إذا (d.act === "حذف" && تأكيد("بيع الإزالة التجارية)) { انتظر حذف المستند(doc(db, d.col, d.id)); إذا (d.col === "ملفات") انتظر حذف المستند(doc(db, "filedata"، d.id))أمسك(() => {}); توست("تم الطرح"); }
+        إذا (d.act === "delreply" && تأكيد("تحديد إعلان إعلان)) { ثابت p = S.postsابحث(x => x.id === d.id);
+          انتظر تحديث المستند(doc(db, "منشورات"، d.id), { ردود: (p._raw.replies || []).فلتر(r => r.id !== d.rid) }); توست("تم التجاوز"); }
+        إذا (d.act === "حظر" && d.id === uid()) إرجاع توست("لا يمكنك حظر نفسك");
+        إذا (d.act === "حظر" && تأكيد("التالي" + d.name + "من نشر)) { انتظر setDoc(doc(db, "محظور"، d.id), { الاسم: d.name || ""، تم إنشاؤه في: serverTimestamp() }); توست("تمبرو"); }
+        إذا (d.act === "إلغاء الحظر") { انتظر حذف المستند(doc(db, "محظور"، d.id)); توست("تم كسر الحزام"); }
+        إذا (d.act === "addfile") {
+          ثابت العنوان = مقطع($("fileTitle").value, 120), url = $("fileUrl").valueتقليم(), file = $("fileInput").files[0];
+          إذا (!العنوان || (!الرابط && !الملف)) إرجاع توست("اكتب عنواناً وأضف رابطاً أو ملفاً");
+          إذا (ملف) {
+            إذا (حجم الملف > 600 * 1024) إرجاع توست("الملف أكبر من 600 كيلو بايت، استخدم رابط Drive");
+            ثابت البيانات = انتظر جديد وعد((حسنًا، لا) => { ثابت r = جديد قارئ الملفات(); rتحميل = () => حسنًا(r.result); r.onerror = no; r.readAsDataURL(ملف)؛ });
+            ثابت ref = انتظر addDoc(مجموعة(db, "ملفات"), { نوع: "ملف"، العنوان، الاسم: اسم الملف، الحجم: حجم الملف، تم إنشاؤه في: serverTimestamp() });
+            انتظر setDoc(doc(db, "filedata"، ref.id)، { البيانات });
+          } else await addDoc(مجموعة(db, "ملفات"), { نوع: "رابط"، العنوان، عنوان URL، تم إنشاؤه في: serverTimestamp() });
+          $("fileTitle").value = ""؛ $("fileUrl").value = ""؛ $("fileInput").value = ""؛ توست("حملة الإجازة");
         }
-      } catch (x) { err(x); toast("تعذر تنفيذ العملية"); }
+      } أمسك (x) { خطأ(x)؛ توست("تأجيل تنفيذي"); }
     });
 
     // زر دخول المطور في الفوتر
-    document.querySelector("footer .flex-wrap")?.insertAdjacentHTML("beforeend",
-      '<button onclick="openPortalModal(\'secretDevModal\')" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span>دخول المطور</span></button>');
-    if (window.lucide) lucide.createIcons();
-    </script>
-</body>
+    مستندمُحدد الاستعلام("footer .flex-wrap")؟insertAdjacentHTML("قبل النهاية"،
+      '<button onclick="openPortalModal('secretDevModal')" class="text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span> ...);
+    إذا (window.lucide) lucideإنشاء أيقونات();
+    </سكربت>
+</نص الصفحة>
 </html>
